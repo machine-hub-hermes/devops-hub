@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Décodeur et générateur d&#x27;expressions cron | Linux &amp; DevOps Hub</title>
+<meta name="description" content="Traduisez une expression cron en français, voyez les 5 prochaines exécutions ou créez-la avec un assistant. Gratuit, dans votre navigateur.">
+<link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/outils/cron/">
+<link rel="stylesheet" href="../../assets/style.css">
+<meta property="og:title" content="Décodeur et générateur d&#x27;expressions cron | Linux &amp; DevOps Hub">
+<meta property="og:description" content="Traduisez une expression cron en français, voyez les 5 prochaines exécutions ou créez-la avec un assistant. Gratuit, dans votre navigateur.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+</head>
+<body>
+<header class="site"><div><a class="nom" href="../../">Linux &amp; DevOps Hub</a><nav><a href="../../#outils">Outils</a> <a href="../../a-propos/">À propos</a></nav></div></header>
+<main>
+<h1>Décodeur et générateur d&#x27;expressions cron</h1>
+<p class="chapo">Traduisez une expression cron en français, voyez les 5 prochaines exécutions ou créez-la avec un assistant. Gratuit, dans votre navigateur.</p>
+<section class="outil" aria-label="Outil"><div id="outil" data-slug="cron"><noscript>Cet outil a besoin de JavaScript pour fonctionner dans votre navigateur.</noscript></div></section>
+<script src="../../assets/cron.js" defer></script>
+<article class="texte">
+<h2>Comprendre et écrire une expression cron</h2>
+<h2>À quoi sert cron</h2>
+<p>Cron est un démon système présent sur la majorité des distributions Linux comme Debian ou Ubuntu. Il permet d'automatiser l'exécution de tâches planifiées, dites « jobs ». Ces tâches peuvent être aussi simples que le nettoyage de fichiers temporaires ou aussi complexes qu'un rapport quotidien envoyé par email. Le démon tourne en arrière-plan et vérifie régulièrement les expressions définies pour lancer les commandes associées sans intervention humaine.</p>
+<p>Pour un administrateur de mini-serveur, cron est indispensable pour maintenir la santé du système. Il permet d'installer des mises à jour régulières, de vider les logs anciens ou de sauvegarder une base de données. Pour un débutant, c'est l'outil idéal pour apprendre à automatiser des processus répétitifs sans avoir à se connecter manuellement chaque jour. La maîtrise de cron réduit la charge mentale et évite d'oublier des tâches critiques.</p>
+<h2>Les 5 champs d'une expression</h2>
+<p>Une ligne dans le fichier crontab est constituée de cinq champs séparés par des espaces, suivis de la commande à exécuter. Chaque champ accepte un nombre (0-59), une liste de nombres, une plage délimitée par des tirets ou un astérisque pour signifier « toutes les valeurs possibles ».</p>
+<div class="tableau"><table><thead><tr><th>Champ</th><th>Signification</th><th>Valeurs valides</th><th>Exemple typique</th></tr></thead><tbody><tr><td>Minute</td><td>Minutes passées depuis minuit</td><td>0 à 59</td><td><code>*/15</code> (toutes les 15 min)</td></tr><tr><td>Heure</td><td>Heures du jour (format 24h)</td><td>0 à 23</td><td><code>3</code> (à 3 heures)</td></tr><tr><td>Jour du mois</td><td>Jours du mois courant</td><td>1 à 31</td><td><code>1,15</code> (le 1 et le 15)</td></tr><tr><td>Mois</td><td>Mois de l'année</td><td>1 à 12</td><td><code>6</code> (juin uniquement)</td></tr><tr><td>Jour semaine</td><td>Dimanche à samedi</td><td>0 ou 7 = Dimanche, 1-6</td><td><code>*</code> (tous les jours)</td></tr></tbody></table></div>
+<h2>6 exemples commentés</h2>
+<pre><code>*/5 * * * * /usr/bin/echo &quot;Exécution toutes les 5 minutes&quot; &gt;&gt; /var/log/cron-test.log</code></pre>
+<p>Cette commande s'exécute toutes les 5 minutes, à chaque minute multiple de 5 (00, 05, 10, 15...). Dans <code>*/5</code>, l'astérisque signifie « toutes les valeurs » du champ et <code>/5</code> « une sur cinq ».</p>
+<pre><code>0 3 * * * /usr/bin/cleanup.sh</code></pre>
+<p>Le script <code>cleanup.sh</code> s'exécute chaque jour à 3 heures du matin (03:00). C'est un classique pour les nettoyages nocturnes.</p>
+<pre><code>30 2 * * 1 /usr/bin/weekly-report.sh</code></pre>
+<p>Cette expression planifie l'exécution chaque lundi à 2 h 30 du matin. Le chiffre <code>1</code> du dernier champ correspond au lundi (0 ou 7 = dimanche, 2 = mardi, etc.).</p>
+<pre><code>0 0 1 * * /usr/bin/monthly-backup.sh</code></pre>
+<p>La commande se lance à minuit le premier jour de chaque mois. C'est idéal pour une sauvegarde mensuelle complète du système ou des données importantes.</p>
+<pre><code>@reboot /usr/local/bin/start-monitoring.sh</code></pre>
+<p>L'expression spéciale <code>@reboot</code> exécute la commande une fois, au démarrage du service cron (donc à chaque redémarrage du serveur). Utile pour lancer des services de surveillance au redémarrage du serveur.</p>
+<pre><code>0 */6 * * * /usr/bin/check-disk.sh</code></pre>
+<p>Cette ligne lance une vérification toutes les 6 heures, à l'heure pile (00:00, 06:00, 12:00 et 18:00). Le champ heure contient <code>*/6</code>, c'est-à-dire « une heure sur six ».</p>
+<h2>Modifier sa crontab</h2>
+<p>Pour ajouter ou modifier des tâches, utilisez la commande <code>crontab -e</code>. Cela ouvre l'éditeur par défaut (souvent nano sur Debian/Ubuntu) avec votre configuration actuelle. Pour voir ce qui est déjà programmé, tapez <code>crontab -l</code>. Les modifications sont sauvegardées automatiquement à la fermeture de l'éditeur.</p>
+<p>Les tâches système globales se trouvent dans le dossier <code>/etc/cron.d/</code>. Les fichiers ici s'exécutent pour tous les utilisateurs et doivent respecter un format strict avec des variables d'environnement définies au début. N'y touchez pas sans raison, privilégiez votre propre crontab personnelle.</p>
+<p>Deux variables d'environnement sont cruciales dans ces fichiers : <code>PATH</code> et <code>MAILTO</code>. La variable <code>PATH</code> doit pointer vers les binaires système (comme <code>/usr/bin:/usr/sbin</code>) sinon la commande ne sera pas trouvée. La variable <code>MAILTO</code> indique à qui envoyer par email tout ce qu'une tâche affiche (sortie et erreurs), qu'elle réussisse ou non. Sur un mini-serveur sans système de messagerie, on écrit souvent <code>MAILTO=&quot;&quot;</code> et on redirige plutôt la sortie vers un fichier journal.</p>
+<h2>5 erreurs fréquentes</h2>
+<p>La première erreur consiste à utiliser des chemins relatifs comme <code>./script.sh</code>. Le démon cron s'exécute sans contexte utilisateur spécifique, les chemins relatifs peuvent alors mener au mauvais dossier ou échouer. Utilisez toujours des chemins absolus complets (ex: <code>/home/admin/script.sh</code>).</p>
+<p>La deuxième erreur concerne le caractère <code>%</code> dans la commande, par exemple dans <code>date +%F</code>. Dans une crontab, un <code>%</code> non protégé est transformé en retour à la ligne et coupe la commande : il faut l'écrire <code>\%</code> (par exemple <code>date +\%F</code>).</p>
+<p>La troisième erreur provient du fuseau horaire. Si votre serveur est configuré sur UTC mais que vous planifiez une tâche à 14h00, elle se lancera à 14h00 UTC (qui peut être 15h ou 16h heure locale). Vérifiez le fuseau du serveur avec <code>timedatectl</code> (ou dans le fichier <code>/etc/timezone</code>).</p>
+<p>La quatrième erreur est de lancer un script qui n'est pas exécutable. Le fichier doit avoir le bit d'exécution défini (<code>chmod +x nom_script.sh</code>). Sinon, cron retournera une erreur « Permission denied » et ne lancera rien.</p>
+<p>La cinquième erreur majeure est de ne pas rediriger la sortie vers un journal. Si un script plante sans message, vous ne saurez jamais pourquoi. Redirigez toujours la sortie standard et d'erreur vers un fichier log : <code>commande &gt;&gt; /var/log/mes-tasks.log 2&gt;&amp;1</code>.</p>
+<h2>Questions fréquentes</h2>
+<p><strong>Comment savoir si cron est actif sur mon serveur ?</strong> Tapez <code>systemctl status cron</code> (Debian, Ubuntu) ou <code>systemctl status crond</code> (Fedora, Rocky Linux). Si l'état est « active (running) », le démon fonctionne.</p>
+<p><strong>Peut-on utiliser des variables d'environnement comme $HOME ?</strong> En partie. Cron définit quelques variables de base (<code>HOME</code>, <code>LOGNAME</code>, <code>SHELL</code>, et un <code>PATH</code> très court), mais il ne charge pas votre fichier <code>.bashrc</code> ni vos variables personnelles. Déclarez les variables utiles en tête de crontab (par exemple <code>PATH=/usr/local/bin:/usr/bin:/bin</code>) et utilisez des chemins absolus.</p>
+<p><strong>Comment supprimer toutes mes tâches programmées ?</strong> Utilisez la commande <code>crontab -r</code>. Attention, cette option supprime définitivement tout. Il est plus sûr d'ouvrir l'éditeur avec <code>crontab -e</code>, de commenter les lignes en ajoutant un <code>#</code> au début, puis de sauvegarder.</p>
+</article>
+<aside class="produit-lie"><strong>Pour aller plus loin</strong> (cet outil reste gratuit) : <a href="https://hermesjourney682.gumroad.com/l/sjmkdw" rel="noopener">Kit de scripts Bash d&#x27;administration et de surveillance Linux</a>, un produit payant sur Gumroad. Scripts Bash de surveillance de la santé du serveur et de sauvegarde avec restic, avec alertes Telegram, et un court guide.</aside>
+</main>
+<footer>Linux &amp; DevOps Hub : outils gratuits pour mini-serveurs Linux. Textes rédigés avec l'aide d'une IA et relus (voir <a href="../../a-propos/">À propos</a>).</footer>
+</body>
+</html>
