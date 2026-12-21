@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://machine-hub-hermes.github.io/devops-hub/sitemap.xml
