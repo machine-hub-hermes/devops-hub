@@ -1,0 +1,262 @@
+// fail2ban.js : outil « générateur de jail.local » pour fail2ban (formulaire, fichier commenté, commandes).
+// Tourne entièrement dans le navigateur. Inséré par construire.py dans la page outils/fail2ban/ (élément #outil).
+// Test avec Node (si installé) : node /home/machine/projet/outils/site/tester_outils.js
+(function () {
+  "use strict";
+
+  function defauts() {
+    return {
+      bantime: "1h", findtime: "10m", maxretry: "5", ignoreip: "127.0.0.1/8 ::1 192.168.1.0/24",
+      sshPort: "ssh", backend: "systemd", incrementer: false, nginx: false
+    };
+  }
+
+  function dureeValide(d) {
+    var m = /^(\d+)(s|m|h|d|w|mo|y)?$/.exec(String(d).trim());
+    return !!m && parseInt(m[1], 10) > 0;
+  }
+
+  function adresseValide(a) {
+    var m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?:\/(\d{1,2}))?$/.exec(a);
+    var i;
+    if (m) {
+      for (i = 1; i <= 4; i++) { if (parseInt(m[i], 10) > 255) { return false; } }
+      return m[5] === undefined || parseInt(m[5], 10) <= 32;
+    }
+    m = /^([0-9a-fA-F:]+)(?:\/(\d{1,3}))?$/.exec(a);
+    if (m && m[1].indexOf(":") >= 0) { return m[2] === undefined || parseInt(m[2], 10) <= 128; }
+    return false;
+  }
+
+  function adresses(texte) {
+    return String(texte).split(/[\s,]+/).filter(function (x) { return x !== ""; });
+  }
+
+  function portValide(p) {
+    var t = String(p).trim();
+    if (t === "ssh") { return true; }
+    if (!/^\d{1,5}(,\d{1,5})*$/.test(t)) { return false; }
+    return t.split(",").every(function (n) { var v = parseInt(n, 10); return v >= 1 && v <= 65535; });
+  }
+
+  function valider(o) {
+    var e = [];
+    if (!dureeValide(o.bantime)) { e.push("Durée de bannissement invalide : écrivez par exemple 1h, 30m ou 1d (unités : s, m, h, d, w)."); }
+    if (!dureeValide(o.findtime)) { e.push("Fenêtre de détection invalide : écrivez par exemple 10m ou 1h."); }
+    var n = parseInt(o.maxretry, 10);
+    if (!/^\d+$/.test(String(o.maxretry).trim()) || n < 1 || n > 100) { e.push("Le nombre d'essais doit être un entier entre 1 et 100."); }
+    var ips = adresses(o.ignoreip);
+    if (ips.length === 0) { e.push("Indiquez au moins une adresse à ne jamais bannir (127.0.0.1/8 au minimum)."); }
+    ips.forEach(function (a) { if (!adresseValide(a)) { e.push("Adresse invalide dans la liste à ignorer : « " + a + " »."); } });
+    if (!portValide(o.sshPort)) { e.push("Le port SSH doit être « ssh » ou un nombre entre 1 et 65535 (plusieurs ports séparés par des virgules)."); }
+    return e;
+  }
+
+  function avertissements(o) {
+    var a = [];
+    var ips = adresses(o.ignoreip);
+    var prive = ips.some(function (x) { return /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(x); });
+    if (!prive) { a.push("Aucun réseau local dans la liste à ignorer : si vous faites des erreurs de mot de passe depuis chez vous, vous pouvez vous bannir vous-même."); }
+    if (parseInt(o.maxretry, 10) < 3) { a.push("Avec moins de 3 essais, une simple faute de frappe peut vous bannir."); }
+    if (o.backend === "systemd") {
+      a.push("Avec backend = systemd, fail2ban lit le journal de systemd. Si fail2ban signale un problème de journal, installez le paquet python3-systemd avec apt.");
+    }
+    if (o.nginx) {
+      a.push("La prison nginx-http-auth lit le journal d'erreurs de nginx : elle ne fonctionne que si nginx est installé et écrit dans /var/log/nginx/error.log.");
+    }
+    return a;
+  }
+
+  function genererJail(o) {
+    var l = ["[DEFAULT]",
+             "# Durée du bannissement",
+             "bantime = " + String(o.bantime).trim(),
+             "# Fenêtre pendant laquelle les échecs sont comptés",
+             "findtime = " + String(o.findtime).trim(),
+             "# Nombre d'échecs avant le bannissement",
+             "maxretry = " + String(o.maxretry).trim(),
+             "# Adresses à ne jamais bannir (vous-même, votre réseau local)",
+             "ignoreip = " + adresses(o.ignoreip).join(" ")];
+    if (o.incrementer) {
+      l.push("# Bannissement de plus en plus long pour les récidivistes");
+      l.push("bantime.increment = true");
+      l.push("bantime.maxtime = 1w");
+    }
+    l.push("");
+    l.push("[sshd]");
+    l.push("enabled = true");
+    l.push("port = " + String(o.sshPort).trim());
+    l.push("backend = " + o.backend);
+    if (o.nginx) {
+      l.push("");
+      l.push("[nginx-http-auth]");
+      l.push("enabled = true");
+    }
+    return l.join("\n") + "\n";
+  }
+
+  function commandes(o) {
+    var l = ["sudo apt install fail2ban",
+             "sudo nano /etc/fail2ban/jail.local",
+             "sudo fail2ban-client -t",
+             "sudo systemctl enable --now fail2ban",
+             "sudo systemctl restart fail2ban",
+             "sudo fail2ban-client status",
+             "sudo fail2ban-client status sshd"];
+    if (o.nginx) { l.push("sudo fail2ban-client status nginx-http-auth"); }
+    l.push("");
+    l.push("# Débannir une adresse (remplacez ADRESSE)");
+    l.push("sudo fail2ban-client set sshd unbanip ADRESSE");
+    return l.join("\n") + "\n";
+  }
+
+  // ---------- interface ----------
+
+  function el(tag, classe, texte) {
+    var e = document.createElement(tag);
+    if (classe) { e.className = classe; }
+    if (texte !== undefined && texte !== null) { e.textContent = texte; }
+    return e;
+  }
+
+  function boutonCopier(getTexte) {
+    var span = el("span", null, "");
+    var b = el("button", null, "Copier");
+    b.type = "button";
+    var etat = el("span", "note", "");
+    b.addEventListener("click", function () {
+      var t = getTexte();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(t).then(function () { etat.textContent = " Copié."; },
+          function () { etat.textContent = " Copie impossible : sélectionnez le texte à la main."; });
+      } else {
+        etat.textContent = " Copie automatique indisponible : sélectionnez le texte à la main.";
+      }
+    });
+    span.appendChild(b);
+    span.appendChild(etat);
+    return span;
+  }
+
+  function construireInterface(racine) {
+    racine.textContent = "";
+    var d0 = defauts();
+    var champs = {};
+    var bloc = el("div", "outil-bloc");
+    bloc.appendChild(el("h2", null, "Générer votre fichier jail.local"));
+
+    function texte(cle, libelle, valeur, aide) {
+      var d = el("div", "ligne");
+      var lab = el("label", null, libelle);
+      lab.setAttribute("for", "f2b-" + cle);
+      var inp = document.createElement("input");
+      inp.type = "text"; inp.id = "f2b-" + cle; inp.value = valeur; inp.autocomplete = "off"; inp.spellcheck = false;
+      inp.style.width = "100%";
+      d.appendChild(lab);
+      d.appendChild(inp);
+      if (aide) { d.appendChild(el("span", "note", aide)); }
+      bloc.appendChild(d);
+      champs[cle] = inp;
+      inp.addEventListener("input", rafraichir);
+    }
+
+    function coche(cle, libelle, valeur) {
+      var d = el("div", "ligne");
+      var lab = document.createElement("label");
+      var c = document.createElement("input");
+      c.type = "checkbox"; c.checked = valeur; c.id = "f2b-" + cle;
+      lab.appendChild(c);
+      lab.appendChild(document.createTextNode(" " + libelle));
+      d.appendChild(lab);
+      bloc.appendChild(d);
+      champs[cle] = c;
+      c.addEventListener("change", rafraichir);
+    }
+
+    texte("bantime", "Durée du bannissement (bantime)", d0.bantime, "Exemples : 30m, 1h, 1d.");
+    texte("findtime", "Fenêtre de détection (findtime)", d0.findtime, "Les échecs sont comptés pendant cette durée.");
+    texte("maxretry", "Nombre d'échecs avant bannissement (maxretry)", d0.maxretry);
+    texte("ignoreip", "Adresses à ne jamais bannir (ignoreip, séparées par des espaces)", d0.ignoreip,
+      "Gardez 127.0.0.1/8 et ajoutez votre réseau local, par exemple 192.168.1.0/24.");
+    texte("sshPort", "Port SSH (« ssh » pour le port 22, ou le numéro si vous l'avez changé)", d0.sshPort);
+
+    var dB = el("div", "ligne");
+    var labB = el("label", null, "Source des journaux SSH (backend)");
+    labB.setAttribute("for", "f2b-backend");
+    var selB = document.createElement("select");
+    selB.id = "f2b-backend";
+    [["systemd", "systemd (Debian et Ubuntu récents : recommandé)"], ["auto", "auto (fichier /var/log/auth.log)"]].forEach(function (o) {
+      var op = document.createElement("option");
+      op.value = o[0]; op.textContent = o[1];
+      selB.appendChild(op);
+    });
+    selB.value = d0.backend;
+    dB.appendChild(labB);
+    dB.appendChild(selB);
+    bloc.appendChild(dB);
+    champs.backend = selB;
+    selB.addEventListener("change", rafraichir);
+
+    coche("incrementer", "Bannissement de plus en plus long pour les récidivistes (bantime.increment)", d0.incrementer);
+    coche("nginx", "Ajouter la protection nginx-http-auth (si vous utilisez nginx avec une authentification)", d0.nginx);
+
+    var erreurs = el("div", "resultat erreur");
+    var sortie = el("div", null);
+    bloc.appendChild(erreurs);
+    bloc.appendChild(sortie);
+    racine.appendChild(bloc);
+
+    function lire() {
+      return {
+        bantime: champs.bantime.value, findtime: champs.findtime.value, maxretry: champs.maxretry.value,
+        ignoreip: champs.ignoreip.value, sshPort: champs.sshPort.value, backend: champs.backend.value,
+        incrementer: champs.incrementer.checked, nginx: champs.nginx.checked
+      };
+    }
+
+    function bloc2(titre, contenu) {
+      sortie.appendChild(el("h3", null, titre));
+      var pre = document.createElement("pre");
+      var code = document.createElement("code");
+      code.textContent = contenu;
+      pre.appendChild(code);
+      sortie.appendChild(pre);
+      sortie.appendChild(boutonCopier(function () { return contenu; }));
+    }
+
+    function rafraichir() {
+      var o = lire();
+      var e = valider(o);
+      erreurs.textContent = "";
+      sortie.textContent = "";
+      if (e.length) {
+        erreurs.style.display = "";
+        e.forEach(function (m) { erreurs.appendChild(el("div", null, m)); });
+        return;
+      }
+      erreurs.style.display = "none";
+      bloc2("/etc/fail2ban/jail.local", genererJail(o));
+      bloc2("Commandes à lancer", commandes(o));
+      var ul = el("ul", "note");
+      avertissements(o).forEach(function (m) { ul.appendChild(el("li", null, m)); });
+      sortie.appendChild(ul);
+      sortie.appendChild(el("p", "note", "Ne modifiez jamais jail.conf : il est remplacé à chaque mise à jour du paquet. Vos réglages vont dans jail.local."));
+    }
+
+    rafraichir();
+  }
+
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = {
+      defauts: defauts, valider: valider, avertissements: avertissements, genererJail: genererJail, commandes: commandes,
+      dureeValide: dureeValide, adresseValide: adresseValide
+    };
+  }
+  if (typeof document !== "undefined") {
+    var demarrer = function () {
+      var racine = document.getElementById("outil");
+      if (racine) { construireInterface(racine); }
+    };
+    if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", demarrer); } else { demarrer(); }
+  }
+}());

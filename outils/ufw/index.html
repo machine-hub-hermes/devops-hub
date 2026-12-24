@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Générateur de règles de pare-feu UFW | Linux &amp; DevOps Hub</title>
+<meta name="description" content="Choisissez vos services (SSH, web, VPN, Jellyfin...) : l&#x27;outil écrit les commandes ufw dans le bon ordre, sans vous couper l&#x27;accès SSH. Gratuit, dans votre navigateur.">
+<link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/outils/ufw/">
+<link rel="stylesheet" href="../../assets/style.css">
+<meta property="og:title" content="Générateur de règles de pare-feu UFW | Linux &amp; DevOps Hub">
+<meta property="og:description" content="Choisissez vos services (SSH, web, VPN, Jellyfin...) : l&#x27;outil écrit les commandes ufw dans le bon ordre, sans vous couper l&#x27;accès SSH. Gratuit, dans votre navigateur.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+</head>
+<body>
+<header class="site"><div><a class="nom" href="../../">Linux &amp; DevOps Hub</a><nav><a href="../../#outils">Outils</a> <a href="../../a-propos/">À propos</a></nav></div></header>
+<main>
+<h1>Générateur de règles de pare-feu UFW</h1>
+<p class="chapo">Choisissez vos services (SSH, web, VPN, Jellyfin...) : l&#x27;outil écrit les commandes ufw dans le bon ordre, sans vous couper l&#x27;accès SSH. Gratuit, dans votre navigateur.</p>
+<section class="outil" aria-label="Outil"><div id="outil" data-slug="ufw"><noscript>Cet outil a besoin de JavaScript pour fonctionner dans votre navigateur.</noscript></div></section>
+<script src="../../assets/ufw.js" defer></script>
+<article class="texte">
+<h2>Configurer le pare-feu UFW pas à pas</h2>
+<h2>Ce que fait UFW</h2>
+<p>UFW signifie Uncomplicated Firewall. Il s'agit d'un outil de configuration simplifié pour les distributions basées sur Debian comme Ubuntu ou Linux Mint. Ce logiciel agit comme une surcouche légère au noyau <code>netfilter</code> et <code>iptables</code>. Il ne remplace pas le moteur de filtrage, mais le rend accessible sans connaissances avancées en réseau. Son interface en ligne de commande permet de gérer des règles d'entrée et de sortie avec des commandes courtes. L'installation se fait via le gestionnaire de paquets standard. Exécutez la commande suivante dans un terminal pour installer l'outil :</p>
+<pre><code>sudo apt install ufw</code></pre>
+<p>Une fois installé, UFW est prêt à être configuré sans nécessiter de reconfiguration complexe des règles sous-jacentes. Il offre une sécurité par défaut robuste tout en restant facile à comprendre pour les administrateurs débutants ou intermédiaires.</p>
+<h2>Avant d'activer : ne pas se bloquer en SSH</h2>
+<p>L'erreur la plus critique lors de la configuration initiale est de couper l'accès distant avant de pouvoir y revenir. Si vous activez le pare-feu sans autoriser le port 22, vous perdrez immédiatement la connexion à votre serveur. Pour éviter cela, ouvrez une fenêtre de terminal séparée et restez connecté pendant toute la procédure. Dans cette première session, ajoutez explicitement une règle pour le service SSH avant d'activer le blocage général.</p>
+<pre><code>sudo ufw allow OpenSSH</code></pre>
+<p>Cette commande utilise le nom du service reconnu par UFW, ce qui est plus lisible que l'usage d'un numéro de port brut. Une variante valide consiste à autoriser directement le protocole TCP sur le port 22 :</p>
+<pre><code>sudo ufw allow 22/tcp</code></pre>
+<p>Ces deux approches sont équivalentes en résultat final. La règle s'applique immédiatement, même si le pare-feu n'est pas encore actif. Une fois cette autorisation confirmée dans votre terminal de gestion, vous pouvez passer à l'étape suivante avec confiance. N'oubliez jamais de maintenir une session SSH ouverte ou d'avoir un accès physique au serveur avant de lancer la commande d'activation finale.</p>
+<h2>Politique par défaut</h2>
+<p>Avant d'autoriser des ports spécifiques, il est recommandé de définir le comportement global du pare-feu. La sécurité repose sur le principe du moindre privilège : refuser tout trafic non explicitement autorisé. UFW applique ces politiques aux connexions entrantes et sortantes. Par défaut, UFW peut laisser passer le trafic entrant si aucune règle n'est définie, ce qui est dangereux pour un serveur exposé à Internet.</p>
+<p>Configurez d'abord la politique pour les connexions entrantes afin de bloquer tout accès non sollicité :</p>
+<pre><code>sudo ufw default deny incoming</code></pre>
+<p>Ensuite, définissez la politique pour le trafic sortant. Il est généralement préférable de laisser sortir tout le trafic par défaut, sauf si votre infrastructure impose des restrictions strictes sur les connexions externes :</p>
+<pre><code>sudo ufw default allow outgoing</code></pre>
+<p>Ces deux commandes établissent une base sécurisée. Le pare-feu refusera désormais toute tentative de connexion depuis l'extérieur qui ne correspond pas à une règle spécifique que vous aurez ajoutée ensuite.</p>
+<h2>Ouvrir des ports</h2>
+<p>Une fois les politiques par défaut établies, il faut autoriser les services nécessaires au fonctionnement de votre serveur web ou d'application. Pour un site web standard, le port 80 est requis pour le HTTP et le port 443 pour le HTTPS sécurisé. Ajoutez ces règles en utilisant la commande <code>allow</code> suivie du numéro de port et du protocole TCP.</p>
+<pre><code>sudo ufw allow 80/tcp</code></pre>
+<p>Cette règle permet aux navigateurs d'accéder à votre site via le protocole non chiffré. Pour les connexions sécurisées, autorisez le trafic sur le port 443 :</p>
+<pre><code>sudo ufw allow 443/tcp</code></pre>
+<p>Si vous devez accéder à des services internes comme Samba ou des partages de fichiers depuis un réseau local spécifique, utilisez la commande <code>allow from</code>. Cette syntaxe cible une plage d'adresses IP précise pour le port concerné. Par exemple, autoriser l'accès au port 445 uniquement depuis le sous-réseau 192.168.1.0/24 :</p>
+<pre><code>sudo ufw allow from 192.168.1.0/24 to any port 445</code></pre>
+<p>Pour limiter les tentatives de connexion brute-force sur le SSH, utilisez l'option <code>limit</code>. Cette commande autorise la première connexion puis bloque temporairement les adresses IP qui échouent plusieurs fois :</p>
+<pre><code>sudo ufw limit ssh</code></pre>
+<p>Chaque commande ajoute une ligne dans la configuration active du pare-feu. Vous pouvez vérifier l'état de ces règles à tout moment pour vous assurer qu'elles sont bien en place.</p>
+<h2>Vérifier et supprimer</h2>
+<p>Il est essentiel de valider que les règles ont été appliquées correctement avant de quitter le terminal. La commande <code>status</code> affiche un résumé des règles actives, mais la version détaillée donne plus d'informations sur l'état du pare-feu global. Pour obtenir une vue complète incluant les logs et les statistiques :</p>
+<pre><code>sudo ufw status verbose</code></pre>
+<p>Si vous souhaitez voir le numéro de chaque règle pour mieux les gérer, utilisez l'option <code>numbered</code>. Cela affiche un index à gauche de chaque ligne, facilitant la suppression ou la modification précise d'une règle :</p>
+<pre><code>sudo ufw status numbered</code></pre>
+<p>Pour supprimer une règle spécifique, identifiez son numéro dans la liste numérotée et utilisez la commande <code>delete</code> suivie du numéro. Attention, cette action retire définitivement la règle de la configuration active. Si vous avez besoin de réinitialiser toute la configuration pour recommencer à zéro, la commande <code>disable</code> arrête simplement le pare-feu sans effacer les règles, tandis que <code>reset</code> (non demandé ici mais utile) restaurerait l'état par défaut. Pour désactiver temporairement UFW :</p>
+<pre><code>sudo ufw disable</code></pre>
+<p>Cette action est réversible en relançant le service avec la commande <code>enable</code>. Utilisez la désactivation uniquement pour des tests ou si une règle semble bloquer un fonctionnement critique.</p>
+<h2>Attention avec Docker</h2>
+<p>L'utilisation de conteneurs Docker introduit une particularité importante concernant les règles du pare-feu. Les ports publiés par Docker via l'option <code>-p</code> ouvrent souvent le trafic sur toutes les interfaces réseau, ce qui peut contourner certaines restrictions si elles ne sont pas gérées correctement. UFW applique ses règles au niveau de l'hôte, mais le noyau Linux doit aussi permettre le trafic vers les ports exposés par les conteneurs.</p>
+<p>Pour sécuriser cela, il est préférable de publier les ports uniquement sur la boucle locale <code>127.0.0.1</code> plutôt que sur toutes les interfaces. Par exemple, mapper le port 80 du conteneur au port 8080 local :</p>
+<pre><code>docker run -p 127.0.0.1:8080:80 nginx</code></pre>
+<p>Cela force le trafic à passer par une application locale ou un reverse proxy configuré sur l'hôte avant d'atteindre le réseau externe. Si vous devez exposer un service Docker au public, assurez-vous que la règle UFW correspondante est bien en place pour ce port spécifique. Évitez de publier des ports inutiles sur toutes les interfaces si cela n'est pas strictement nécessaire pour votre architecture.</p>
+<h2>Questions fréquentes</h2>
+<p><strong>Le pare-feu reste-t-il actif après un redémarrage du serveur ?</strong> Oui, UFW persiste automatiquement après un reboot tant que vous avez activé la persistance des règles lors de l'initialisation. Il n'est pas nécessaire de reconfigurer manuellement le service à chaque démarrage du système.</p>
+<p><strong>Comment autoriser une seule adresse IP spécifique au lieu d'un réseau entier ?</strong> Utilisez la commande <code>allow from</code> suivie de l'adresse IP exacte, par exemple <code>sudo ufw allow from 192.168.1.50 to any port 22</code>, pour restreindre l'accès à un hôte unique. Cette méthode renforce la sécurité en limitant les sources potentielles d'attaque.</p>
+<p><strong>Où consulter les journaux des connexions refusées ou autorisées ?</strong> Activez la journalisation avec <code>sudo ufw logging on</code> puis consultez les logs dans <code>/var/log/ufw.log</code> pour analyser les tentatives de connexion en temps réel. Cela permet de détecter rapidement des comportements suspects ou des scans de ports entrants.</p>
+</article>
+<aside class="produit-lie"><strong>Pour aller plus loin</strong> (cet outil reste gratuit) : <a href="https://hermesjourney682.gumroad.com/l/ubnoyo" rel="noopener">Guide pratique : Mini-Serveur Linux (sécurité et automatisation)</a>, un produit payant sur Gumroad. Guide PDF pour installer, sécuriser et automatiser un mini-serveur Linux, avec un script d&#x27;installation, une fiche mémo et un exemple Docker Compose.</aside>
+</main>
+<footer>Linux &amp; DevOps Hub : outils gratuits pour mini-serveurs Linux. Textes rédigés avec l'aide d'une IA et relus (voir <a href="../../a-propos/">À propos</a>).</footer>
+</body>
+</html>

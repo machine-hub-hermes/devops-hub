@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Générateur de service et de timer systemd | Linux &amp; DevOps Hub</title>
+<meta name="description" content="Remplissez un formulaire : l&#x27;outil écrit le fichier .service, le fichier .timer et les commandes pour les activer. Gratuit, dans votre navigateur.">
+<link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/outils/systemd/">
+<link rel="stylesheet" href="../../assets/style.css">
+<meta property="og:title" content="Générateur de service et de timer systemd | Linux &amp; DevOps Hub">
+<meta property="og:description" content="Remplissez un formulaire : l&#x27;outil écrit le fichier .service, le fichier .timer et les commandes pour les activer. Gratuit, dans votre navigateur.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+</head>
+<body>
+<header class="site"><div><a class="nom" href="../../">Linux &amp; DevOps Hub</a><nav><a href="../../#outils">Outils</a> <a href="../../a-propos/">À propos</a></nav></div></header>
+<main>
+<h1>Générateur de service et de timer systemd</h1>
+<p class="chapo">Remplissez un formulaire : l&#x27;outil écrit le fichier .service, le fichier .timer et les commandes pour les activer. Gratuit, dans votre navigateur.</p>
+<section class="outil" aria-label="Outil"><div id="outil" data-slug="systemd"><noscript>Cet outil a besoin de JavaScript pour fonctionner dans votre navigateur.</noscript></div></section>
+<script src="../../assets/systemd.js" defer></script>
+<article class="texte">
+<h2>Créer un service et un timer systemd</h2>
+<p>L'administration de serveurs Linux modernes repose sur l'init system systemd, présent par défaut sur Debian, Ubuntu et la plupart des distributions dérivées. Ce système permet de gérer les processus avec une précision granulaire que les scripts shell classiques ne peuvent offrir. Contrairement à un script lancé manuellement dans un terminal ou via <code>cron</code>, un service systemd assure la persistance, le redémarrage automatique en cas de crash et l'intégration native dans la hiérarchie de démarrage du système.</p>
+<h2>Pourquoi un service systemd plutôt qu'un script lancé à la main</h2>
+<p>Lancer un script directement depuis <code>/etc/init.d/</code> ou via <code>cron</code> présente plusieurs limites critiques. Un script exécuté manuellement ne survit pas au redémarrage du serveur sans configuration supplémentaire complexe. De plus, si le processus s'arrête (segmentation fault, erreur de dépendance), il reste inactif jusqu'à la prochaine invocation planifiée.</p>
+<p>Systemd résout ces problèmes en encapsulant l'exécution dans un objet « service ». Ce dernier écoute les événements du système : il démarre après que les réseaux soient configurés et après que le disque soit monté (via les directives <code>After</code>). Si le processus principal meurt, systemd peut relancer automatiquement le script ou l'application. Enfin, l'état du service est consultable en temps réel via des commandes standardisées, offrant une visibilité immédiate sur la santé de l'application sans avoir à lire les logs bruts d'un fichier journal spécifique.</p>
+<h2>Anatomie d'un fichier .service</h2>
+<p>Un fichier de service se trouve généralement dans <code>/etc/systemd/system/</code>. Il doit respecter un format précis avec plusieurs sections obligatoires. Voici un exemple concret pour une application fictive <code>mon-app</code> :</p>
+<pre><code>[Unit]
+Description=Service d&#x27;application mon-app géré par systemd
+After=network.target network-online.target syslog.target
+Documentation=man:mon-app(8)
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/mon-app --config /etc/mon-app/config.yaml
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/mon-app
+Restart=on-failure
+RestartSec=5s
+StandardOutput=journal
+StandardError=journal
+Environment=&quot;PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin&quot;
+
+[Install]
+WantedBy=multi-user.target</code></pre>
+<p>Analysons ces directives essentielles. La section <code>[Unit]</code> définit la description humaine et les dépendances. La directive <code>After</code> assure que le service ne démarre qu'après l'initialisation du réseau et de syslog, évitant ainsi les erreurs de connexion refusée au lancement. La section <code>[Service]</code> est le cœur de la configuration. <code>Type=simple</code> indique que systemd attend la fin du processus lancé par <code>ExecStart</code>. Si ce processus meurt, il ne se relance pas automatiquement sans <code>Restart=on-failure</code>. La directive <code>User</code> spécifie l'utilisateur sous lequel le processus tourne, crucial pour les applications web comme Nginx ou Apache qui doivent souvent tourner en tant que <code>www-data</code> plutôt qu'en root. <code>WorkingDirectory</code> définit le répertoire de travail du processus, important si l'application lit des fichiers relatifs. La section <code>[Install]</code> contient <code>WantedBy=multi-user.target</code>, ce qui signifie que le service sera activé lors d'un démarrage normal du système (mode multi-utilisateur).</p>
+<h2>Installer et démarrer</h2>
+<p>Une fois le fichier créé, par exemple <code>/etc/systemd/system/mon-app.service</code>, il est impératif de recharger la configuration de systemd pour qu'elle prenne en compte ce nouveau fichier. La commande <code>systemctl daemon-reload</code> effectue cette mise à jour sans redémarrer le système. Ensuite, l'activation et le démarrage simultané se font avec <code>systemctl enable --now mon-app</code>. La directive <code>enable</code> crée les liens symboliques nécessaires pour que le service démarre au prochain reboot, tandis que <code>--now</code> lance immédiatement le processus.</p>
+<p>Pour vérifier que tout fonctionne correctement, la commande <code>systemctl status mon-app</code> affiche l'état actuel : si le service tourne, on voit <code>(running)</code> à côté du nom. Les logs sont accessibles via <code>journalctl -u mon-app -f</code>. Le <code>-u</code> filtre par unité (le nom du service) et le <code>-f</code> suit les logs en temps réel. C'est l'équivalent moderne de <code>tail -f /var/log/syslog</code>, mais spécifique à l'application concernée.</p>
+<h2>Remplacer cron par un timer</h2>
+<p>Pour automatiser des tâches planifiées, systemd propose les timers, qui sont souvent plus fiables que <code>cron</code> car ils intègrent la gestion des redémarrages et dépendent du cycle de vie du service. Un fichier timer s'appelle généralement <code>nom-service.timer</code> et est associé à un fichier service via une directive dans le fichier <code>.timer</code>.</p>
+<p>Voici un exemple de fichier timer pour exécuter une tâche de nettoyage toutes les heures à 3h00 :</p>
+<pre><code>[Unit]
+Description=Timer pour lancer la maintenance de mon-app
+Requires=mon-app.service
+
+[Timer]
+OnCalendar=*-*-* 03:00:00
+Persistent=true
+AccuracySec=1h
+
+[Install]
+WantedBy=timers.target</code></pre>
+<p>La directive <code>OnCalendar=*-*-* 03:00:00</code> signifie « tous les jours à 3 heures ». Le caractère <code>*</code> remplace jour, mois et année. La directive <code>Persistent=true</code> est cruciale : si le timer est désactivé mais qu'une exécution est prévue (par exemple, l'heure actuelle est 2h59), systemd lancera la tâche dès que le timer sera réactivé ou redémarré, sans perdre les exécutions manuelles passées. Pour lister tous les timers et voir ceux qui sont activés, utilisez <code>systemctl list-timers</code>. Cette commande affiche la prochaine exécution prévue et l'heure de la dernière exécution.</p>
+<h2>Erreurs fréquentes</h2>
+<p>Plusieurs erreurs rendent un service instable ou inopérant. La première erreur courante est l'utilisation d'un chemin relatif dans <code>ExecStart</code>. Si le script est appelé sans répertoire absolu, systemd peut échouer à trouver l'exécutable si le <code>WorkingDirectory</code> n'est pas configuré correctement ou si le PATH de l'utilisateur diffère de celui du root. Toujours utiliser des chemins absolus comme <code>/usr/local/bin/mon-app</code>.</p>
+<p>Une autre erreur fréquente est l'oubli de la commande <code>daemon-reload</code> après avoir modifié un fichier <code>.service</code> ou <code>.timer</code>. Systemd conserve en cache la configuration ; sans ce rechargement, les changements ne sont pas appliqués. Un service qui semble « inconnu » ou dont le statut ne reflète pas les modifications récentes est souvent victime de cet oubli.</p>
+<p>Un troisième problème majeur est un service qui redémarre en boucle (<code>failed</code> suivi immédiatement de <code>running</code>). Cela arrive souvent lorsque la cause du crash n'est pas résolue, mais que la directive <code>Restart=on-failure</code> maintient le processus en vie. Il faut inspecter les logs avec <code>journalctl -u nom-service -n 50 --no-pager</code> pour voir l'erreur exacte avant chaque redémarrage.</p>
+<p>Enfin, les problèmes de droits d'accès sont fréquents. Si <code>ExecStart</code> tente d'écrire dans <code>/var/www/mon-app/logs</code> mais que le groupe ou l'utilisateur défini dans la section <code>[Service]</code> n'a pas les permissions d'écriture, le processus échouera silencieusement ou avec un code retour spécifique. Vérifier les permissions du répertoire et s'assurer qu'elles correspondent à l'utilisateur spécifié est essentiel.</p>
+<h2>Questions fréquentes</h2>
+<p><strong>Comment désactiver un service ?</strong> Utilisez <code>systemctl disable nom-service</code> pour empêcher le démarrage au prochain reboot, ou <code>systemctl stop nom-service</code> pour arrêter immédiatement le processus sans affecter la configuration de démarrage future.</p>
+<p><strong>Un service peut-il être exécuté en mode démon (fork) ?</strong> Oui, mais il faut ajouter <code>Type=forking</code> dans la section <code>[Service]</code>. Dans ce cas, systemd attendra l'écriture du PID dans un fichier spécifié par <code>PIDFile</code> pour considérer le processus comme actif.</p>
+<p><strong>Comment voir les dépendances d'un service ?</strong> La commande <code>systemctl list-dependencies nom-service</code> affiche toutes les unités qui doivent être démarrées avant ou après la cible spécifiée, aidant au débogage des problèmes de démarrage en cascade.</p>
+</article>
+<aside class="produit-lie"><strong>Pour aller plus loin</strong> (cet outil reste gratuit) : <a href="https://hermesjourney682.gumroad.com/l/sjmkdw" rel="noopener">Kit de scripts Bash d&#x27;administration et de surveillance Linux</a>, un produit payant sur Gumroad. Scripts Bash de surveillance de la santé du serveur et de sauvegarde avec restic, avec alertes Telegram, et un court guide.</aside>
+</main>
+<footer>Linux &amp; DevOps Hub : outils gratuits pour mini-serveurs Linux. Textes rédigés avec l'aide d'une IA et relus (voir <a href="../../a-propos/">À propos</a>).</footer>
+</body>
+</html>

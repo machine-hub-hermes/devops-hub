@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculateur de permissions chmod (octal, rwx, symbolique) | Linux &amp; DevOps Hub</title>
+<meta name="description" content="Cochez les droits ou saisissez 755 ou rwxr-xr-x : l&#x27;outil convertit dans les deux sens et donne la commande chmod à copier. Gratuit, dans votre navigateur.">
+<link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/outils/chmod/">
+<link rel="stylesheet" href="../../assets/style.css">
+<meta property="og:title" content="Calculateur de permissions chmod (octal, rwx, symbolique) | Linux &amp; DevOps Hub">
+<meta property="og:description" content="Cochez les droits ou saisissez 755 ou rwxr-xr-x : l&#x27;outil convertit dans les deux sens et donne la commande chmod à copier. Gratuit, dans votre navigateur.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+</head>
+<body>
+<header class="site"><div><a class="nom" href="../../">Linux &amp; DevOps Hub</a><nav><a href="../../#outils">Outils</a> <a href="../../a-propos/">À propos</a></nav></div></header>
+<main>
+<h1>Calculateur de permissions chmod (octal, rwx, symbolique)</h1>
+<p class="chapo">Cochez les droits ou saisissez 755 ou rwxr-xr-x : l&#x27;outil convertit dans les deux sens et donne la commande chmod à copier. Gratuit, dans votre navigateur.</p>
+<section class="outil" aria-label="Outil"><div id="outil" data-slug="chmod"><noscript>Cet outil a besoin de JavaScript pour fonctionner dans votre navigateur.</noscript></div></section>
+<script src="../../assets/chmod.js" defer></script>
+<article class="texte">
+<h2>Comprendre les permissions Linux et la commande chmod</h2>
+<p>Les permissions sont le mécanisme de sécurité fondamental de Linux. Elles définissent qui peut accéder à un fichier ou un dossier, et quelles actions sont autorisées. Sur des systèmes comme Debian ou Ubuntu, maîtriser ces droits est essentiel pour la stabilité du serveur et la sécurité des données. Cette page explique comment lire les permissions, les modifier avec <code>chmod</code>, changer les propriétaires avec <code>chown</code> et éviter les erreurs critiques.</p>
+<h2>Lire une ligne de ls -l</h2>
+<p>La commande <code>ls -l</code> affiche un tableau détaillé où chaque fichier est représenté par une chaîne de caractères spécifique. Prenons l'exemple suivant : <code>-rwxr-x--- file.txt</code>. Chaque caractère a une signification précise.</p>
+<p>Le premier caractère indique le type du fichier :</p>
+<ul><li><code>-</code> : Fichier régulier.</li><li><code>d</code> : Dossier (directory).</li><li><code>l</code> : Lien symbolique.</li></ul>
+<p>Les neuf caractères suivants décrivent les droits pour trois entités distinctes : le propriétaire (<code>user</code>), le groupe (<code>group</code>) et les autres (<code>others</code>). Chaque bloc de trois caractères correspond à une action possible : lecture (<code>r</code>), écriture (<code>w</code>) ou exécution (<code>x</code>). Dans l'exemple <code>-rwxr-x---</code>, le propriétaire peut lire, écrire et exécuter. Le groupe peut lire et exécuter. Les autres n'ont aucun droit.</p>
+<h2>Lettres r, w, x et valeurs 4, 2, 1</h2>
+<p>Pour modifier les permissions sans utiliser de chiffres, on utilise des lettres : <code>r</code>, <code>w</code>, <code>x</code>. Il est utile de connaître leur équivalent numérique (octal) pour comprendre la notation suivante.</p>
+<div class="tableau"><table><thead><tr><th>Lettre</th><th>Signification</th><th>Valeur Octale</th></tr></thead><tbody><tr><td><strong>r</strong> (read)</td><td>Lecture du contenu</td><td>4</td></tr><tr><td><strong>w</strong> (write)</td><td>Modification ou suppression du fichier</td><td>2</td></tr><tr><td><strong>x</strong> (execute)</td><td>Exécution (script) ou accès au dossier</td><td>1</td></tr></tbody></table></div>
+<p>Le chiffre <code>0</code> signifie l'absence de droit. Par exemple, <code>rwx</code> vaut <code>7</code> (4+2+1), <code>rw-</code> vaut <code>6</code> (4+2) et <code>r--</code> vaut <code>4</code>.</p>
+<p>Il est crucial de comprendre le sens de <code>x</code> pour un dossier. Sur un fichier, <code>x</code> signifie "exécuter ce script". Sur un dossier, <code>x</code> signifie "entrer dans le dossier" (traversabilité). Sans le droit <code>x</code>, vous ne pouvez pas accéder aux fichiers à l'intérieur du dossier, même si vous avez le droit de les lire.</p>
+<h2>Notation octale</h2>
+<p>La notation octale utilise des chiffres de 0 à 7 pour définir les droits globaux ou par catégorie. Voici les combinaisons courantes et leurs usages typiques sur un mini-serveur.</p>
+<ul><li><strong>644</strong> (<code>rw-r--r--</code>) : Le propriétaire peut lire et écrire. Le groupe et les autres peuvent seulement lire. C'est le standard pour les fichiers de configuration (ex: <code>/etc/passwd</code>, logs) ou des documents partagés en lecture seule.</li><li><strong>755</strong> (<code>rwxr-xr-x</code>) : Le propriétaire a tous les droits. Le groupe et les autres peuvent lire et traverser le dossier. C'est la norme pour les binaires, les scripts système et les dossiers de sites web (ex: <code>/var/www/html</code>).</li><li><strong>600</strong> (<code>rw-------</code>) : Seul le propriétaire peut lire et écrire. Personne d'autre n'a accès. Utilisé pour des fichiers sensibles comme les clés SSH ou les mots de passe chiffrés.</li><li><strong>700</strong> (<code>rwx------</code>) : Seul le propriétaire a tous les droits (lecture, écriture, exécution). Idéal pour le dossier personnel du root (<code>/root</code>) ou des dossiers contenant des secrets critiques.</li><li><strong>775</strong> (<code>rwxrwxr-x</code>) : Le propriétaire et le groupe ont tous les droits. Les autres peuvent lire et traverser. Utilisé pour des dossiers partagés par plusieurs utilisateurs d'un même groupe, comme <code>/var/log</code> ou certains répertoires de projets collaboratifs.</li></ul>
+<h2>Notation symbolique</h2>
+<p>La commande <code>chmod</code> permet de modifier les permissions directement. La syntaxe symbolique utilise <code>u</code> (user), <code>g</code> (group), <code>o</code> (other) et <code>a</code> (all). On peut ajouter (<code>+</code>) ou retirer (<code>-</code>) des droits, ou utiliser <code>=</code> pour définir un état exact.</p>
+<p>Voici des exemples concrets à tester :</p>
+<pre><code># Ajouter le droit d&#x27;exécution au propriétaire d&#x27;un script
+chmod u+x mon_script.sh
+
+# Retirer le droit d&#x27;écriture au groupe d&#x27;un dossier de logs
+chmod g-w /var/log/mes_logs
+
+# Définir les permissions exactes pour tous (lecture seule)
+chmod a=r fichier_public.txt
+
+# Donner tous les droits au propriétaire et lecture/accès aux autres
+chmod u=rwx,g=rx,o=rx dossier_partage</code></pre>
+<p>Pour appliquer ces changements à un dossier et tout son contenu, il faut ajouter l'option <code>-R</code> (récurсив). Attention : <code>chmod a+r /chemin/dossier</code> ajoute la lecture partout sans changer les droits d'exécution existants.</p>
+<h2>chown et chgrp en bref</h2>
+<p>Les permissions ne suffisent pas ; il faut aussi savoir à qui elles s'appliquent. La commande <code>chown</code> change le propriétaire (<code>owner</code>) d'un fichier ou dossier, tandis que <code>chgrp</code> change son groupe.</p>
+<p>Ces commandes sont sensibles : si vous n'êtes pas root (utilisateur super-utilisateur), vous ne pouvez modifier les droits que sur vos propres fichiers.</p>
+<pre><code># Changer le propriétaire de fichier.txt à l&#x27;utilisateur &#x27;alice&#x27;
+sudo chown alice:alice fichier.txt
+
+# Changer le groupe d&#x27;un dossier web au groupe &#x27;www-data&#x27;
+sudo chgrp www-data /var/www/html/projet</code></pre>
+<p>Souvent, on combine <code>chown</code> et <code>chmod</code>. Par exemple, après avoir créé un nouveau dossier pour un utilisateur, on lui donne la propriété (<code>u=rwx</code>) et on ajoute son groupe avec les droits d'exécution (<code>g=rx</code>).</p>
+<h2>Erreurs fréquentes</h2>
+<p>Plusieurs erreurs rendent un serveur Linux vulnérable ou inutilisable. Voici les pièges à éviter absolument.</p>
+<ol><li>**Utiliser <code>chmod 777</code>** : Cela donne tous les droits (lecture, écriture, exécution) à tout le monde. C'est une faille de sécurité majeure. Sur un serveur web public, cela permet à n'importe qui d'écrire dans vos fichiers et potentiellement de prendre le contrôle du site.</li><li>**Oublier l'option <code>-R</code> ou l'utiliser à tort** : <code>chmod 755 dossier</code> ne modifie que les permissions du dossier lui-même, pas des fichiers à l'intérieur. Pour corriger cela, on utilise <code>sudo chmod -R 755 dossier</code>. Inversement, utiliser <code>-R</code> sur un fichier unique est inutile et peut parfois causer des erreurs si le chemin n'est pas bien structuré.</li><li><strong>Clé SSH en 644 au lieu de 600</strong> : La clé privée (<code>id_rsa</code>) doit être strictement en <code>600</code>. Si elle est en <code>644</code> ou <code>640</code>, OpenSSH refusera de la lire et l'authentification échouera. Commande correcte : <code>chmod 600 ~/.ssh/id_rsa</code>.</li><li><strong>Droits d'un dossier web trop larges</strong> : Placer un site en <code>777</code> pour que le développeur puisse écrire est dangereux. Si le serveur web (ex: <code>www-data</code>) n'est pas le propriétaire, tout le monde peut écrire. La bonne pratique est de mettre le dossier en <code>755</code> et de changer le propriétaire du dossier racine du site vers l'utilisateur du serveur web (<code>chown www-data /var/www/site</code>).</li></ol>
+<h2>Questions fréquentes</h2>
+<p><strong>Q : Puis-je utiliser des lettres comme 'u+r' sur un fichier binaire ?</strong> R : Oui, mais attention. Ajouter <code>x</code> à un fichier binaire non exécuté n'a aucun effet visuel, mais c'est nécessaire pour qu'il soit reconnu comme exécutable. Sur un dossier, <code>x</code> est obligatoire pour y entrer.</p>
+<p><strong>Q : Que se passe-t-il si je lance chmod sans sudo ?</strong> R : La commande échouera avec une erreur "Permission denied" sauf si vous modifiez vos propres fichiers ou dossiers. Vous ne pouvez pas changer les droits des fichiers d'autres utilisateurs ni de ceux du système (<code>/etc</code>, <code>/bin</code>).</p>
+<p><strong>Q : Comment vérifier rapidement mes erreurs de permissions ?</strong> R : Utilisez <code>ls -la</code>. Regardez la première colonne. Si vous voyez un dossier avec <code>-rw-------</code> (pas de <code>x</code>), vous ne pouvez pas y entrer. Si vous voyez <code>drwxrwxrwx</code>, c'est une sécurité critique à corriger immédiatement.</p>
+</article>
+<aside class="produit-lie"><strong>À télécharger gratuitement :</strong> <a href="https://hermesjourney682.gumroad.com/l/zyaibd" rel="noopener">Kit de survie Linux (scripts et aide-mémoire)</a>. Un script d&#x27;installation des paquets essentiels et une courte aide-mémoire de sécurité, à télécharger gratuitement.</aside>
+</main>
+<footer>Linux &amp; DevOps Hub : outils gratuits pour mini-serveurs Linux. Textes rédigés avec l'aide d'une IA et relus (voir <a href="../../a-propos/">À propos</a>).</footer>
+</body>
+</html>

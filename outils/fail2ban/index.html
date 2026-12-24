@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Générateur de configuration fail2ban (jail.local) | Linux &amp; DevOps Hub</title>
+<meta name="description" content="Réglez la durée de bannissement, le nombre d&#x27;essais et les adresses à ignorer : l&#x27;outil écrit un fichier jail.local commenté pour protéger SSH. Gratuit, dans votre navigateur.">
+<link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/outils/fail2ban/">
+<link rel="stylesheet" href="../../assets/style.css">
+<meta property="og:title" content="Générateur de configuration fail2ban (jail.local) | Linux &amp; DevOps Hub">
+<meta property="og:description" content="Réglez la durée de bannissement, le nombre d&#x27;essais et les adresses à ignorer : l&#x27;outil écrit un fichier jail.local commenté pour protéger SSH. Gratuit, dans votre navigateur.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+</head>
+<body>
+<header class="site"><div><a class="nom" href="../../">Linux &amp; DevOps Hub</a><nav><a href="../../#outils">Outils</a> <a href="../../a-propos/">À propos</a></nav></div></header>
+<main>
+<h1>Générateur de configuration fail2ban (jail.local)</h1>
+<p class="chapo">Réglez la durée de bannissement, le nombre d&#x27;essais et les adresses à ignorer : l&#x27;outil écrit un fichier jail.local commenté pour protéger SSH. Gratuit, dans votre navigateur.</p>
+<section class="outil" aria-label="Outil"><div id="outil" data-slug="fail2ban"><noscript>Cet outil a besoin de JavaScript pour fonctionner dans votre navigateur.</noscript></div></section>
+<script src="../../assets/fail2ban.js" defer></script>
+<article class="texte">
+<h2>Protéger SSH avec fail2ban</h2>
+<h2>Principe</h2>
+<p>fail2ban agit comme un garde du corps intelligent pour votre serveur Linux. Il analyse en temps réel les journaux système, à la recherche de motifs suspects liés aux tentatives de connexion. Lorsqu'une adresse IP échoue plusieurs fois à se connecter via SSH, le logiciel compte ces erreurs. Si le seuil est atteint, fail2ban génère automatiquement une règle de pare-feu pour bloquer temporairement cette adresse. Ce blocage expire tout seul après un délai prédéfini, permettant aux utilisateurs légitimes de reconnecter leur session sans intervention manuelle. Cette solution complète votre pare-feu existant et renforce l'authentification par clé SSH, mais elle ne les remplace jamais. Elle ajoute une couche de sécurité réactive indispensable contre les attaques automatiques.</p>
+<h2>Installation</h2>
+<p>L'installation sur Debian ou Ubuntu se fait via le gestionnaire de paquets standard. La première étape consiste à installer le paquet fail2ban en utilisant la commande suivante :</p>
+<pre><code>sudo apt install fail2ban</code></pre>
+<p>Une fois l'installation terminée, il est crucial d'activer le service pour qu'il démarre automatiquement au redémarrage du système et qu'il fonctionne immédiatement. Utilisez cette commande pour démarrer et activer le service définitivement :</p>
+<pre><code>sudo systemctl enable --now fail2ban</code></pre>
+<p>Pour vérifier que le service tourne correctement sans erreur, consultez son état avec la commande suivante :</p>
+<pre><code>sudo systemctl status fail2ban</code></pre>
+<h2>Ne jamais modifier jail.conf : créer jail.local</h2>
+<p>Le fichier de configuration par défaut situé dans <code>/etc/fail2ban/jail.conf</code> doit rester intact. Chaque mise à jour du paquet système peut remplacer ce fichier, effaçant vos modifications précédentes. La bonne pratique consiste à créer un fichier local nommé <code>jail.local</code> dans le même répertoire. Ce fichier contient uniquement les paramètres que vous souhaitez personnaliser. Il est lu après le fichier par défaut et ses valeurs l'emportent en cas de conflit. C'est ici que vous définirez vos règles spécifiques pour votre environnement. Ouvrez ce fichier avec un éditeur de texte en ligne de commande :</p>
+<pre><code>sudo nano /etc/fail2ban/jail.local</code></pre>
+<h2>Une configuration commentée</h2>
+<p>Copiez le contenu suivant dans votre fichier <code>jail.local</code>. Chaque section et paramètre est essentiel au bon fonctionnement du logiciel.</p>
+<pre><code>[DEFAULT]
+# bantime = 1h : durée pendant laquelle l&#x27;adresse IP sera bloquée après un blocage
+findtime = 10m # période durant laquelle les échecs de connexion sont comptés pour déclencher le blocage
+maxretry = 5   # nombre maximum d&#x27;échecs autorisés avant le blocage
+ignoreip = 127.0.0.1/8 ::1 192.168.1.0/24 # adresses internes à exclure du blocage (localhost et réseau local)
+
+[sshd]
+enabled = true     # active la protection pour le service SSH
+port = ssh         # cible le port standard SSH
+backend = systemd  # utilise les journaux de systemd au lieu des fichiers texte</code></pre>
+<p>Explications des paramètres clés : <code>bantime</code> définit la durée du blocage. Par exemple, si vous mettez <code>1h</code>, l'IP est bannie pendant une heure. Le paramètre <code>findtime</code> indique la fenêtre d'observation. Si vous avez configuré <code>10m</code>, le logiciel surveille les échecs sur 10 minutes uniquement. Enfin, <code>maxretry</code> fixe le nombre de tentatives tolérées. Avec <code>5</code>, cela signifie que si une adresse IP échoue 5 fois en 10 minutes, elle sera immédiatement bannie pour 1 heure. Sur les versions récentes de Debian et Ubuntu, les connexions SSH sont enregistrées dans le journal unifié de systemd plutôt que dans des fichiers séparés. C'est pourquoi la directive <code>backend = systemd</code> est nécessaire. Si fail2ban signale une erreur concernant l'accès aux journaux systemd, installez le paquet <code>python3-systemd</code> avec apt pour corriger le problème. Testez ensuite votre configuration sans lancer de service :</p>
+<pre><code>sudo fail2ban-client -t</code></pre>
+<p>Si tout est correct, redémarrez le service pour appliquer les nouvelles règles :</p>
+<pre><code>sudo systemctl restart fail2ban</code></pre>
+<h2>Surveiller et débannir</h2>
+<p>Il est important de surveiller l'activité du logiciel pour détecter les attaques ou gérer les faux positifs. Pour lister toutes les prisons actives, utilisez la commande suivante :</p>
+<pre><code>sudo fail2ban-client status</code></pre>
+<p>Cette commande affiche un résumé global de ce qui est protégé. Pour voir spécifiquement le statut de la protection SSH, incluant le nombre d'échecs et la liste des adresses bannies, lancez :</p>
+<pre><code>sudo fail2ban-client status sshd</code></pre>
+<p>Si une adresse a été bloquée par erreur ou si un utilisateur légitime est coupé, vous pouvez lever le blocage manuellement. Remplacez <code>ADRESSE</code> par l'adresse IP réelle concernée dans la commande suivante :</p>
+<pre><code>sudo fail2ban-client set sshd unbanip ADRESSE</code></pre>
+<p>Pour analyser les événements récents et comprendre pourquoi une décision a été prise, consultez le journal du démon avec cette commande :</p>
+<pre><code>sudo journalctl -u fail2ban -n 50</code></pre>
+<p>Cela affiche les dernières lignes du journal système dédiées à fail2ban, utiles pour le débogage.</p>
+<h2>Erreurs fréquentes</h2>
+<p><strong>Se bannir soi-même</strong> est une erreur classique due à l'utilisation d'un mot de passe faible ou à un comportement suspect détecté par le logiciel. C'est pourquoi la directive <code>ignoreip</code> est vitale ; elle doit inclure votre adresse IP locale et votre réseau local pour éviter que vous ne soyez bloqué lors de vos maintenances. Si cela arrive malgré tout, vous pouvez vous débannir depuis une console physique connectée au serveur ou via une connexion alternative comme le port série.</p>
+<p><strong>Port SSH modifié non déclaré</strong> pose un problème majeur de sécurité. Si vous avez changé le port par défaut 22 pour éviter les scans automatiques, fail2ban ne surveillera pas ce nouveau port s'il n'est pas spécifié. Il faut alors écrire <code>port = 2222</code> (ou le numéro choisi) dans la section <code>[sshd]</code> de votre fichier de configuration local.</p>
+<p><strong>Erreur de journal introuvable ou prison qui ne démarre pas</strong> indique souvent un problème d'accès aux logs ou une mauvaise configuration. Pour diagnostiquer ces problèmes, utilisez <code>sudo fail2ban-client -t</code> qui teste la validité de la configuration sans lancer le service. Vérifiez également les journaux avec <code>sudo journalctl -u fail2ban</code>. Assurez-vous que la ligne <code>backend</code> est bien réglée sur <code>systemd</code> si vous utilisez une distribution récente, sinon le logiciel ne trouvera pas les événements à analyser.</p>
+<h2>Questions fréquentes</h2>
+<p><strong>fail2ban remplace-t-il le pare-feu ?</strong> Non, il s'appuie sur lui pour appliquer les blocages dynamiques. Il complète la sécurité mais ne doit jamais être utilisé seul sans un pare-feu de base configuré.</p>
+<p><strong>Faut-il redémarrer fail2ban après chaque modification de jail.local ?</strong> Oui, avec <code>sudo systemctl restart fail2ban</code> pour appliquer les changements immédiatement sans attendre le prochain démarrage du système.</p>
+<p><strong>Comment protéger aussi un autre service ?</strong> En ajoutant une section de prison propre à ce service avec <code>enabled = true</code>, après avoir vérifié son nom exact dans la documentation officielle de fail2ban.</p>
+</article>
+<aside class="produit-lie"><strong>Pour aller plus loin</strong> (cet outil reste gratuit) : <a href="https://hermesjourney682.gumroad.com/l/ubnoyo" rel="noopener">Guide pratique : Mini-Serveur Linux (sécurité et automatisation)</a>, un produit payant sur Gumroad. Guide PDF pour installer, sécuriser et automatiser un mini-serveur Linux, avec un script d&#x27;installation, une fiche mémo et un exemple Docker Compose.</aside>
+</main>
+<footer>Linux &amp; DevOps Hub : outils gratuits pour mini-serveurs Linux. Textes rédigés avec l'aide d'une IA et relus (voir <a href="../../a-propos/">À propos</a>).</footer>
+</body>
+</html>
