@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Générateur de fichier compose.yaml pour Docker | Linux &amp; DevOps Hub</title>
+<meta name="description" content="Remplissez un formulaire : l&#x27;outil écrit un compose.yaml propre (version d&#x27;image fixe, port local, volume nommé, fichier .env, contrôle de santé) et les commandes pour le lancer. Gratuit, dans votre navigateur.">
+<link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/outils/docker-compose/">
+<link rel="stylesheet" href="../../assets/style.css">
+<meta property="og:title" content="Générateur de fichier compose.yaml pour Docker | Linux &amp; DevOps Hub">
+<meta property="og:description" content="Remplissez un formulaire : l&#x27;outil écrit un compose.yaml propre (version d&#x27;image fixe, port local, volume nommé, fichier .env, contrôle de santé) et les commandes pour le lancer. Gratuit, dans votre navigateur.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+</head>
+<body>
+<header class="site"><div><a class="nom" href="../../">Linux &amp; DevOps Hub</a><nav><a href="../../#outils">Outils</a> <a href="../../a-propos/">À propos</a></nav></div></header>
+<main>
+<h1>Générateur de fichier compose.yaml pour Docker</h1>
+<p class="chapo">Remplissez un formulaire : l&#x27;outil écrit un compose.yaml propre (version d&#x27;image fixe, port local, volume nommé, fichier .env, contrôle de santé) et les commandes pour le lancer. Gratuit, dans votre navigateur.</p>
+<section class="outil" aria-label="Outil"><div id="outil" data-slug="docker-compose"><noscript>Cet outil a besoin de JavaScript pour fonctionner dans votre navigateur.</noscript></div></section>
+<script src="../../assets/docker-compose.js" defer></script>
+<article class="texte">
+<h2>Écrire un fichier compose.yaml propre</h2>
+<h2>docker run contre docker compose</h2>
+<p>Lorsque vous lancez un conteneur avec <code>docker run</code>, la ligne de commande devient vite ingérable. Voici un exemple typique d'une commande longue et complexe :</p>
+<pre><code>docker run -d --name web --restart unless-stopped -p 127.0.0.1:8080:80 -v donnees:/usr/share/nginx/html nginx:1.27-alpine</code></pre>
+<p>Cette ligne contient de nombreux flags pour définir le comportement du conteneur. Le problème majeur est que vous ne pouvez pas tout mémiser par cœur. Dès que vous fermez votre terminal ou que vous redémarrez la machine, cette commande disparaît. Vous devez la reconstituer manuellement chaque fois, ce qui augmente les risques d'erreur. Avec Docker Compose, tous ces réglages sont écrits dans un fichier texte lisible appelé <code>compose.yaml</code>. Ce fichier est conservé avec vos autres fichiers de configuration sur le disque. Il suffit ensuite d'exécuter une seule commande simple pour démarrer tout le projet :</p>
+<pre><code>docker compose up -d</code></pre>
+<p>Cela rend la gestion beaucoup plus fiable et permet de partager votre configuration facilement entre différents administrateurs ou machines sans risquer d'oublier un paramètre essentiel.</p>
+<h2>Un fichier commenté</h2>
+<pre><code>services:
+  web:
+    image: nginx:1.27-alpine
+    container_name: web
+    restart: unless-stopped
+    ports:
+      - &quot;127.0.0.1:8080:80&quot;
+    env_file:
+      - .env
+    volumes:
+      - donnees:/usr/share/nginx/html
+    healthcheck:
+      test: [&quot;CMD-SHELL&quot;, &quot;wget -q --spider http://localhost/ || exit 1&quot;]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  donnees:</code></pre>
+<p>Chaque ligne a un rôle précis. La clé <code>image</code> définit une version fixe de l'image, par exemple <code>nginx:1.27-alpine</code>, garantissant que le conteneur est toujours identique à celui testé. La clé <code>container_name</code> donne un nom unique au conteneur pour faciliter la gestion des logs et des arrêts. L'option <code>restart</code> configure le redémarrage automatique du conteneur sauf si vous l'avez arrêté intentionnellement avec <code>docker compose stop</code>.</p>
+<p>La ligne de ports <code>- &quot;127.0.0.1:8080:80&quot;</code> est cruciale pour la sécurité. Elle publie uniquement le port 80 du conteneur sur le port 8080 de l'interface locale, rendant le service inaccessible depuis le réseau externe. La clé <code>env_file</code> charge les variables d'environnement depuis un fichier <code>.env</code> local, idéal pour stocker des mots de passe ou des clés API sans les exposer dans le code source.</p>
+<p>Les volumes permettent de persister les données. Ici, <code>- donnees:/usr/share/nginx/html</code> monte un volume nommé <code>donnees</code> vers le dossier du site web. Si le conteneur est supprimé et recréé, les fichiers restants dans ce volume seront conservés. La section <code>healthcheck</code> définit une vérification de santé : elle tente de télécharger la page d'accueil toutes les 30 secondes. Si cela échoue après 5 secondes d'attente, Docker compte jusqu'à 3 reprises avant de marquer le conteneur comme non sain.</p>
+<p>Notez que l'ancienne ligne <code>version:</code> placée au début du fichier est obsolète depuis Docker Compose V2 et ne doit plus être écrite. Elle n'est plus nécessaire pour la compatibilité. À la fin du fichier, après les services, on définit les volumes globaux. La ligne <code>volumes:</code> suivie de <code>donnees:</code> (indentée de deux espaces) déclare ce volume nommé dans le projet, assurant qu'il existe indépendamment des conteneurs.</p>
+<h2>Les commandes utiles</h2>
+<p>Pour savoir ce qui tourne, tapez <code>docker compose ps</code> : la commande liste les services du projet, leur état (running, exited, unhealthy) et les ports publiés. C'est le premier réflexe après un <code>docker compose up -d</code>.</p>
+<p>Si vous souhaitez surveiller les logs en temps réel, la commande <code>docker compose logs -f</code> est indispensable. Elle affiche les sorties des applications en continu avec un indicateur de flèche à l'écran. Pour mettre à jour une image après avoir modifié sa version dans le fichier de configuration, il faut d'abord exécuter <code>docker compose pull</code> pour télécharger la nouvelle image depuis le registre, puis relancer <code>docker compose up -d</code>. Cela remplace automatiquement l'ancien conteneur par un nouveau utilisant l'image mise à jour.</p>
+<p>Pour arrêter et supprimer les conteneurs tout en conservant vos données persistantes, utilisez <code>docker compose down</code>. Cette commande nettoie l'environnement de calcul sans toucher aux volumes définis dans la section dédiée. Enfin, avant de lancer une configuration nouvelle ou modifiée, il est prudent d'exécuter <code>docker compose config</code> pour vérifier la syntaxe du fichier et s'assurer qu'il n'y a aucune erreur structurelle.</p>
+<h2>Bonnes pratiques</h2>
+<p>Adoptez ces règles pour sécuriser et simplifier votre administration. Ne jamais utiliser l'étiquette <code>latest</code> en production car l'image peut changer sans préavis, brisant ainsi la stabilité de votre application. Toujours spécifiez un numéro de version précis comme <code>1.27-alpine</code> pour garantir la reproductibilité. Gardez toujours les secrets sensibles dans un fichier <code>.env</code> local et ne jamais les commit sur Git ; ajoutez ce fichier à votre <code>.gitignore</code>.</p>
+<p>Préférez les volumes nommés aux chemins de dossiers choisis au hasard, car ceux-ci peuvent varier selon le système de fichiers hôte. Sauvegardez régulièrement ces volumes pour éviter la perte de données en cas de sinistre. Utilisez un fichier <code>compose.yaml</code> par projet distinct. Docker Compose crée un réseau propre et isolé à chaque projet. Les services d'un même fichier se rejoignent automatiquement grâce à leur nom de service, sans configuration réseau manuelle supplémentaire.</p>
+<h2>Erreurs fréquentes</h2>
+<p>L'indentation YAML est une source classique d'erreurs. Elle se fait exclusivement avec des espaces (généralement deux) et jamais avec des tabulations. Une mauvaise indentation rend le fichier invalide. Vous pouvez vérifier cela facilement avec la commande <code>docker compose config</code> qui affichera les erreurs de syntaxe détectées.</p>
+<p>Un autre piège concerne les ports publiés. Si vous écrivez simplement <code>- 8080:80</code> sans préciser l'interface, Docker expose le service sur toutes les interfaces du réseau hôte, y compris l'extérieur. Cela contourne souvent les règles de pare-feu UUF et crée un risque de sécurité. Il faut toujours écrire <code>- &quot;127.0.0.1:8080:80&quot;</code> pour limiter l'accès à la machine locale uniquement.</p>
+<p>Les permissions des volumes peuvent aussi poser problème. Parfois, le conteneur ne peut pas écrire dans le dossier monté car les permissions du propriétaire du dossier sur l'hôte ne correspondent pas à celles attendues par le système de fichiers Linux du conteneur. Il faut ajuster les droits ou utiliser un volume nommé géré par Docker qui résout ces conflits automatiquement.</p>
+<p>Enfin, attention à la commande elle-même. L'ancienne syntaxe utilisait un tiret : <code>docker-compose up</code>. Cette commande est obsolète sur les systèmes modernes. Elle a été remplacée par <code>docker compose up</code> avec un espace entre le mot docker et compose. Utilisez toujours la nouvelle commande pour éviter les conflits de version ou les erreurs d'exécution inattendues.</p>
+<h2>Questions fréquentes</h2>
+<p>Où sont stockées les données d'un volume nommé ? Elles sont gérées par Docker dans des répertoires système spécifiques et visibles avec la commande <code>docker volume ls</code>.</p>
+<p>Comment mettre à jour sans perdre les données ? En changeant simplement le numéro de version dans l'image, puis en exécutant <code>docker compose pull</code> suivi de <code>docker compose up -d</code>, les volumes étant conservés automatiquement.</p>
+<p>Peut-on mettre plusieurs services dans un fichier ? Oui, ils partagent alors le même réseau et se joignent par leur nom de service défini dans la clé respective.</p>
+</article>
+<aside class="produit-lie"><strong>Pour aller plus loin</strong> (cet outil reste gratuit) : <a href="https://hermesjourney682.gumroad.com/l/rksdj" rel="noopener">Modèle de configuration Docker pour mini-serveur</a>, un produit payant sur Gumroad. Un modèle de configuration Docker Compose pour démarrer un mini-serveur.</aside>
+</main>
+<footer>Linux &amp; DevOps Hub : outils gratuits pour mini-serveurs Linux. Textes rédigés avec l'aide d'une IA et relus (voir <a href="../../a-propos/">À propos</a>).</footer>
+</body>
+</html>

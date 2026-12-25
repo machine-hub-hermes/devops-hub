@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Générateur de fichier ~/.ssh/config | Linux &amp; DevOps Hub</title>
+<meta name="description" content="Décrivez vos serveurs (adresse, utilisateur, port, clé, rebond) : l&#x27;outil écrit votre fichier ~/.ssh/config et les commandes pour créer et copier la clé. Gratuit, dans votre navigateur.">
+<link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/outils/ssh-config/">
+<link rel="stylesheet" href="../../assets/style.css">
+<meta property="og:title" content="Générateur de fichier ~/.ssh/config | Linux &amp; DevOps Hub">
+<meta property="og:description" content="Décrivez vos serveurs (adresse, utilisateur, port, clé, rebond) : l&#x27;outil écrit votre fichier ~/.ssh/config et les commandes pour créer et copier la clé. Gratuit, dans votre navigateur.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+</head>
+<body>
+<header class="site"><div><a class="nom" href="../../">Linux &amp; DevOps Hub</a><nav><a href="../../#outils">Outils</a> <a href="../../a-propos/">À propos</a></nav></div></header>
+<main>
+<h1>Générateur de fichier ~/.ssh/config</h1>
+<p class="chapo">Décrivez vos serveurs (adresse, utilisateur, port, clé, rebond) : l&#x27;outil écrit votre fichier ~/.ssh/config et les commandes pour créer et copier la clé. Gratuit, dans votre navigateur.</p>
+<section class="outil" aria-label="Outil"><div id="outil" data-slug="ssh-config"><noscript>Cet outil a besoin de JavaScript pour fonctionner dans votre navigateur.</noscript></div></section>
+<script src="../../assets/ssh-config.js" defer></script>
+<article class="texte">
+<h2>Organiser ses connexions avec ~/.ssh/config</h2>
+<h2>À quoi sert ce fichier</h2>
+<p>Sans configuration, on tape à chaque fois une commande longue pour se connecter. Voici un exemple typique où l'on doit spécifier le port, la clé et l'adresse :</p>
+<pre><code>ssh -p 2222 -i ~/.ssh/id_ed25519_maison machine@192.168.1.10</code></pre>
+<p>Avec le fichier <code>~/.ssh/config</code>, on écrit une seule fois ces réglages et la commande devient beaucoup plus simple :</p>
+<pre><code>ssh maison</code></pre>
+<p>Le même nom court fonctionne aussi pour les transferts de fichiers avec <code>scp</code> ou <code>rsync</code>, ainsi que pour l'accès aux dépôts Git. Cette méthode élimine les erreurs de frappe liées aux adresses IP complexes et évite de devoir mémoriser des ports non standards. Elle rend la gestion de plusieurs machines beaucoup plus fluide et moins sujette aux oublis.</p>
+<h2>Créer une clé</h2>
+<p>La sécurité repose sur une paire de clés cryptographiques. Pour générer cette paire, lancez d'abord la commande suivante qui crée une clé Ed25519 dans votre dossier <code>~/.ssh</code> :</p>
+<pre><code>ssh-keygen -t ed25519 -C &quot;maison&quot;</code></pre>
+<p>Cette action produit deux fichiers : la clé privée <code>id_ed25519</code> et la clé publique <code>id_ed25519.pub</code>. Il est fortement recommandé de choisir une phrase secrète lors de la création pour protéger votre clé privée. Cette clé privée ne doit jamais quitter l'ordinateur qui la génère et ne se partage sous aucun prétexte. Seule la clé publique est destinée à être copiée sur les serveurs distants pour prouver votre identité lors de la connexion.</p>
+<h2>Un fichier commenté</h2>
+<p>Le fichier de configuration permet de définir des alias courts. Voici un bloc complet avec des commentaires expliquant chaque réglage, contenant exactement deux entrées pour deux machines différentes :</p>
+<pre><code># Configuration pour le serveur maison
+Host maison
+    HostName 192.168.1.10
+    User machine
+    Port 2222
+    IdentityFile ~/.ssh/id_ed25519_maison
+    IdentitiesOnly yes
+
+# Ligne vide pour séparer les sections
+
+# Configuration pour le serveur NAS
+Host nas
+    HostName 192.168.1.20
+    User admin
+    IdentityFile ~/.ssh/id_ed25519
+
+# Ligne vide pour séparer les sections
+
+# Règles globales applicables à tous les serveurs
+Host *
+    ServerAliveInterval 60</code></pre>
+<p>Sous ce bloc, chaque réglage a un rôle précis. <code>Host</code> définit le nom court que l'on tape dans la ligne de commande. <code>HostName</code> indique l'adresse IP ou le nom réel du serveur distant. <code>User</code> spécifie le compte de connexion à utiliser sur la machine cible. <code>Port</code> définit le port SSH si celui-ci n'est pas le standard 22. <code>IdentityFile</code> pointe vers la clé privée spécifique à utiliser pour ce serveur. L'option <code>IdentitiesOnly yes</code> est cruciale car elle interdit au client d'essayer toutes les autres clés stockées dans le dossier, forçant l'utilisation exclusive de celle indiquée. Le bloc <code>Host *</code> contient des règles générales qui s'appliquent à tous les serveurs, ici un signe de vie envoyé toutes les 60 secondes pour éviter que la connexion ne se coupe en cas d'inactivité réseau. Il est impératif de placer ce bloc <code>Host *</code> en dernier dans le fichier, car <code>ssh</code> garde la première valeur trouvée pour chaque réglage si des duplications apparaissent par erreur.</p>
+<h2>Rebond par une machine</h2>
+<p>Pour atteindre un serveur qui n'est joignable que depuis un autre réseau interne, on utilise le saut de connexion. On ajoute la ligne <code>ProxyJump maison</code> dans l'entrée du serveur concerné. Voici un exemple montrant cette configuration :</p>
+<pre><code>Host serveur-interne
+    HostName 10.0.0.5
+    User admin
+    ProxyJump maison</code></pre>
+<p>La commande <code>ssh serveur-interne</code> passe alors automatiquement par la machine <code>maison</code> avant d'arriver à la cible. En une seule commande sans fichier de configuration, l'option <code>-J</code> fait exactement la même chose :</p>
+<pre><code>ssh -J machine@192.168.1.10 admin@10.0.0.5</code></pre>
+<p>Cette fonctionnalité simplifie grandement l'accès à des infrastructures en plusieurs niveaux sans avoir besoin de modifier manuellement chaque entrée du fichier de configuration pour ajouter les paramètres de relais.</p>
+<h2>Droits des fichiers</h2>
+<p>Le protocole SSH refuse d'utiliser des clés privées ou des fichiers de configuration lisibles par d'autres utilisateurs sur le système hôte. C'est une mesure de sécurité fondamentale. Voici trois commandes à exécuter dans un seul bloc pour corriger les permissions :</p>
+<pre><code>chmod 700 ~/.ssh
+chmod 600 ~/.ssh/config
+chmod 600 ~/.ssh/id_ed25519_maison</code></pre>
+<p>La clé publique, qui se termine par <code>.pub</code>, peut rester avec les droits 644 car elle n'est pas sensible. Si vous voyez l'erreur « UNPROTECTED PRIVATE KEY FILE », cela signale que votre clé privée a des droits trop larges et doit être corrigée immédiatement. Respecter ces permissions évite les refus de connexion silencieux ou les alertes de sécurité sur le client.</p>
+<h2>Côté serveur</h2>
+<p>Une fois la connexion par clé testée et fonctionnelle dans une seconde fenêtre, on peut renforcer la sécurité du serveur en interdisant les mots de passe. On écrit dans <code>/etc/ssh/sshd_config</code> les lignes suivantes pour désactiver l'authentification par mot de passe et bloquer la connexion root :</p>
+<pre><code>PasswordAuthentication no
+PermitRootLogin no</code></pre>
+<p>Puis on vérifie la syntaxe du fichier de configuration avec la commande suivante :</p>
+<pre><code>sudo sshd -t</code></pre>
+<p>Si aucune erreur n'apparaît, on applique les changements en rechargement du service :</p>
+<pre><code>sudo systemctl reload ssh</code></pre>
+<p>Conseil important : gardez une session ouverte pendant ce changement pour pouvoir corriger immédiatement en cas d'erreur de configuration qui bloquerait l'accès. Il est prudent de garder une connexion active jusqu'à la confirmation que le nouveau fichier fonctionne correctement.</p>
+<h2>Questions fréquentes</h2>
+<p><strong>Peut-on avoir une clé par serveur ?</strong> Oui, c'est même conseillé pour isoler les accès et éviter qu'une compromission d'une machine n'affecte toutes les autres. Chaque identité est indiquée par son propre <code>IdentityFile</code> dans la configuration.</p>
+<p><strong>Comment changer le port SSH par défaut ?</strong> On utilise la ligne <code>Port</code> dans <code>/etc/ssh/sshd_config</code> côté serveur puis la ligne <code>Port</code> dans l'entrée <code>Host</code> spécifique côté client pour pointer ce nouveau port.</p>
+<p><strong>Que faire si la connexion échoue ?</strong> Lancez <code>ssh -v maison</code> pour afficher le détail de l'échange et lire les dernières lignes qui contiennent souvent la cause du refus ou de la déconnexion.</p>
+</article>
+<aside class="produit-lie"><strong>Pour aller plus loin</strong> (cet outil reste gratuit) : <a href="https://hermesjourney682.gumroad.com/l/ubnoyo" rel="noopener">Guide pratique : Mini-Serveur Linux (sécurité et automatisation)</a>, un produit payant sur Gumroad. Guide PDF pour installer, sécuriser et automatiser un mini-serveur Linux, avec un script d&#x27;installation, une fiche mémo et un exemple Docker Compose.</aside>
+</main>
+<footer>Linux &amp; DevOps Hub : outils gratuits pour mini-serveurs Linux. Textes rédigés avec l'aide d'une IA et relus (voir <a href="../../a-propos/">À propos</a>).</footer>
+</body>
+</html>

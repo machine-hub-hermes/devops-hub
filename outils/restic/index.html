@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Générateur de sauvegarde restic automatique | Linux &amp; DevOps Hub</title>
+<meta name="description" content="Indiquez vos dossiers et l&#x27;emplacement du dépôt : l&#x27;outil écrit le script restic, le service et le minuteur systemd, et les commandes pour tester la restauration. Gratuit, dans votre navigateur.">
+<link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/outils/restic/">
+<link rel="stylesheet" href="../../assets/style.css">
+<meta property="og:title" content="Générateur de sauvegarde restic automatique | Linux &amp; DevOps Hub">
+<meta property="og:description" content="Indiquez vos dossiers et l&#x27;emplacement du dépôt : l&#x27;outil écrit le script restic, le service et le minuteur systemd, et les commandes pour tester la restauration. Gratuit, dans votre navigateur.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+</head>
+<body>
+<header class="site"><div><a class="nom" href="../../">Linux &amp; DevOps Hub</a><nav><a href="../../#outils">Outils</a> <a href="../../a-propos/">À propos</a></nav></div></header>
+<main>
+<h1>Générateur de sauvegarde restic automatique</h1>
+<p class="chapo">Indiquez vos dossiers et l&#x27;emplacement du dépôt : l&#x27;outil écrit le script restic, le service et le minuteur systemd, et les commandes pour tester la restauration. Gratuit, dans votre navigateur.</p>
+<section class="outil" aria-label="Outil"><div id="outil" data-slug="restic"><noscript>Cet outil a besoin de JavaScript pour fonctionner dans votre navigateur.</noscript></div></section>
+<script src="../../assets/restic.js" defer></script>
+<article class="texte">
+<h2>Sauvegarder un serveur avec restic</h2>
+<h2>Pourquoi restic</h2>
+<p>Restic est un outil open-source conçu pour être robuste et simple. Il chiffre vos données localement avant même qu'elles n'atteignent le disque de stockage. Cela garantit que si votre serveur est compromis, les sauvegardes restent illisibles par les pirates. La déduplication permet d'économiser beaucoup d'espace en stockant chaque fichier unique une seule fois. Les instantanés, appelés snapshots, offrent une vue claire de l'historique des changements. Vous pouvez ainsi revenir à un état précis du système avec quelques clics. C'est la base d'une stratégie de protection fiable et légère pour les serveurs Linux modernes.</p>
+<h2>La règle 3-2-1</h2>
+<p>La règle 3-2-1 est le standard de l'industrie pour la sécurité des données. Elle impose d'avoir trois copies de vos informations au total. Deux de ces copies doivent être sur des supports différents, comme un disque dur local et un cloud ou une bande. Une copie doit impérativement se trouver hors du site physique principal. Cette redondance protège contre le vol, l'incendie ou la panne matérielle simultanée. Respecter cette règle transforme une sauvegarde fragile en un plan de continuité d'activité solide et vérifiable.</p>
+<h2>Créer un dépôt</h2>
+<p>La première étape consiste à installer le logiciel sur votre système Debian ou Ubuntu. Utilisez le gestionnaire de paquets officiel pour obtenir la dernière version stable. Créez ensuite un mot de passe fort qui servira de clé de chiffrement pour tout le dépôt. Écrivez ce mot de passe dans un fichier sécurisé réservé à l'administrateur racine. Protégez immédiatement ce fichier avec des permissions restrictives pour éviter toute lecture non autorisée. Initialisez enfin le dépôt en spécifiant le chemin du disque monté et le fichier contenant la clé.</p>
+<pre><code>sudo apt install restic</code></pre>
+<pre><code>sudo nano /root/.restic-pass</code></pre>
+<pre><code>sudo chmod 600 /root/.restic-pass</code></pre>
+<pre><code>sudo restic init --repo /mnt/sauvegarde --password-file /root/.restic-pass</code></pre>
+<p>Le disque doit être monté et accessible sous le chemin <code>/mnt/sauvegarde</code> avant de lancer l'initialisation. Assurez-vous que les permissions du dossier permettent à root d'y écrire.</p>
+<h2>Sauvegarder</h2>
+<p>Lancer une sauvegarde manuelle est utile pour tester le processus initialement. Sélectionnez les répertoires critiques comme <code>/etc</code> et <code>/home</code>. Excluez les caches temporaires pour ne pas gaspiller l'espace disque inutilement. Spécifiez toujours le dépôt cible et le fichier de mot de passe dans la commande. Pour ajouter un instantané sans modifier les données actuelles, remplacez simplement le mot-clé <code>backup</code> par <code>snapshot</code>. Cela permet de créer des points de restauration spécifiques à une date donnée.</p>
+<pre><code>sudo restic backup /etc /home --exclude-caches --repo /mnt/sauvegarde --password-file /root/.restic-pass</code></pre>
+<pre><code>sudo restic snapshot latest --repo /mnt/sauvegarde --password-file /root/.restic-pass</code></pre>
+<p>Vérifiez les logs pour confirmer que tous les fichiers ont été traités sans erreur. Un message de succès indique que la sauvegarde est prête à être utilisée en cas d'urgence.</p>
+<h2>Garder un historique raisonnable</h2>
+<p>Les disques de stockage sont finis et les coûts augmentent avec le temps. Il faut donc nettoyer régulièrement l'historique des snapshots pour ne pas saturer le volume. La commande <code>forget</code> gère ce nettoyage automatique selon une logique temporelle définie par l'administrateur. L'option <code>--keep-daily 7</code> conserve sept instantanés quotidiens récents. L'option <code>--keep-weekly 4</code> garde quatre snapshots hebdomadaires. L'option <code>--keep-monthly 6</code> préserve six snapshots mensuels. Le mot-clé <code>--prune</code> supprime les versions obsolètes immédiatement après le calcul. Cette approche équilibre la sécurité et l'économie d'espace disque.</p>
+<pre><code>restic forget --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune</code></pre>
+<p>Exécutez cette commande régulièrement ou automatiquement pour maintenir un historique gérable sur le long terme.</p>
+<h2>Restaurer, et tester la restauration</h2>
+<p>La valeur d'une sauvegarde ne se mesure qu'en cas de sinistre réel. Cependant, il est crucial de tester la procédure de restauration avant une catastrophe. Utilisez l'option <code>latest</code> pour récupérer les données du dernier instantané disponible. Redirigez les fichiers restaurés vers un dossier temporaire comme <code>/tmp/test</code> pour éviter d'écraser les données en cours d'utilisation. La commande <code>check</code> vérifie l'intégrité du dépôt et détecte la corruption des données chiffrées. Une sauvegarde jamais restaurée est une hypothèse de risque élevé. Elle pourrait être corrompue ou inaccessible sans que vous n'en ayez conscience avant le besoin critique.</p>
+<pre><code>restic restore latest --target /tmp/test</code></pre>
+<pre><code>restic check</code></pre>
+<p>Pratiquez la restauration mensuellement pour valider votre plan de reprise d'activité et identifier les éventuels problèmes de compatibilité logicielle.</p>
+<h2>Automatiser</h2>
+<p>L'automatisation est essentielle pour garantir que les sauvegardes se produisent sans intervention humaine. Créez un script bash dans le répertoire local des binaires système. Ce script doit inclure la définition des variables d'environnement pointant vers le dépôt et le mot de passe. Il lance ensuite la commande de sauvegarde suivie immédiatement du nettoyage de l'historique. Configurez enfin un service systemd pour exécuter ce script à une heure fixe chaque jour.</p>
+<pre><code>#!/bin/bash
+set -eu
+export RESTIC_REPOSITORY=/mnt/sauvegarde
+export RESTIC_PASSWORD_FILE=/root/.restic-pass
+restic backup /etc /home --exclude-caches
+restic forget --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune</code></pre>
+<p>Créez deux fichiers de configuration systemd pour gérer ce service. Le premier définit le type de service comme une exécution ponctuelle. Le second configure un timer pour déclencher l'exécution à 3 heures du matin chaque jour. Activez ensuite le timer avec les commandes système appropriées pour qu'il démarre immédiatement.</p>
+<pre><code>[Unit]
+Description=Sauvegarde restic
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/sauvegarde.sh</code></pre>
+<pre><code>[Unit]
+Description=Sauvegarde restic quotidienne
+[Timer]
+OnCalendar=*-*-* 03:00:00
+Persistent=true
+[Install]
+WantedBy=timers.target</code></pre>
+<p>Relancez le démon systemd pour appliquer les nouvelles configurations. Activez ensuite le timer pour qu'il fonctionne automatiquement au démarrage du système.</p>
+<pre><code>sudo systemctl daemon-reload
+sudo systemctl enable --now sauvegarde.timer</code></pre>
+<h2>Erreurs fréquentes</h2>
+<p>La perte du mot de passe de chiffrement rend les données irrécupérables à jamais. Il n'existe pas de mot de passe par défaut et la clé ne peut être réinitialisée sans fichier externe. Ne jamais tester la restauration est une erreur grave qui laisse le système vulnérable à la corruption silencieuse. Sauvegarder une base de données ouverte sans l'exporter d'abord provoque souvent des fichiers corrompus ou incomplets dans la sauvegarde. Ces pratiques réduisent drastiquement l'utilité réelle de votre stratégie de sauvegarde.</p>
+<h2>Questions fréquentes</h2>
+<h3>Peut-on sauvegarder sur un autre ordinateur par SSH ?</h3>
+<p>Oui, restic supporte nativement les connexions sécurisées via SSH pour stocker les données à distance. Vous devez configurer le dépôt avec l'option <code>--ssh-key-file</code> ou utiliser une clé publique pour authentifier la connexion automatique. Assurez-vous que le service sshd est actif sur la machine distante et que les permissions du dossier de stockage sont correctes.</p>
+<h3>Combien de place faut-il ?</h3>
+<p>La taille requise dépend fortement de la déduplication, qui réduit considérablement l'espace nécessaire par rapport aux sauvegardes traditionnelles. Pour un serveur standard, prévoyez environ 50 % à 80 % de la taille totale des données brutes stockées sur le disque source. Calculez également l'espace pour les métadonnées du dépôt qui restent constantes peu importe le nombre de snapshots créés.</p>
+<h3>Comment vérifier qu'une sauvegarde est lisible ?</h3>
+<p>Exécutez la commande <code>restic check</code> pour scanner l'intégrité des données chiffrées et détecter toute corruption potentielle. Vous pouvez aussi lancer une restauration partielle vers un dossier temporaire pour confirmer que les fichiers sont accessibles. Ces vérifications régulières garantissent que vos données sont réellement sauvegardées et non simplement stockées de manière inerte.</p>
+</article>
+<aside class="produit-lie"><strong>Pour aller plus loin</strong> (cet outil reste gratuit) : <a href="https://hermesjourney682.gumroad.com/l/srirzp" rel="noopener">Pack d&#x27;automatisation et de sauvegardes pour serveur Linux</a>, un produit payant sur Gumroad. Scripts d&#x27;automatisation et de sauvegarde pour serveur Linux, avec notifications Telegram.</aside>
+</main>
+<footer>Linux &amp; DevOps Hub : outils gratuits pour mini-serveurs Linux. Textes rédigés avec l'aide d'une IA et relus (voir <a href="../../a-propos/">À propos</a>).</footer>
+</body>
+</html>

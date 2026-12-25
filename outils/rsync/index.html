@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Constructeur de commande rsync expliquée | Linux &amp; DevOps Hub</title>
+<meta name="description" content="Cochez vos options (archive, compression, suppression, simulation, exclusions, SSH) : l&#x27;outil assemble la commande rsync, explique chaque partie et propose la ligne crontab. Gratuit, dans votre navigateur.">
+<link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/outils/rsync/">
+<link rel="stylesheet" href="../../assets/style.css">
+<meta property="og:title" content="Constructeur de commande rsync expliquée | Linux &amp; DevOps Hub">
+<meta property="og:description" content="Cochez vos options (archive, compression, suppression, simulation, exclusions, SSH) : l&#x27;outil assemble la commande rsync, explique chaque partie et propose la ligne crontab. Gratuit, dans votre navigateur.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+</head>
+<body>
+<header class="site"><div><a class="nom" href="../../">Linux &amp; DevOps Hub</a><nav><a href="../../#outils">Outils</a> <a href="../../a-propos/">À propos</a></nav></div></header>
+<main>
+<h1>Constructeur de commande rsync expliquée</h1>
+<p class="chapo">Cochez vos options (archive, compression, suppression, simulation, exclusions, SSH) : l&#x27;outil assemble la commande rsync, explique chaque partie et propose la ligne crontab. Gratuit, dans votre navigateur.</p>
+<section class="outil" aria-label="Outil"><div id="outil" data-slug="rsync"><noscript>Cet outil a besoin de JavaScript pour fonctionner dans votre navigateur.</noscript></div></section>
+<script src="../../assets/rsync.js" defer></script>
+<article class="texte">
+<h2>Copier et synchroniser avec rsync</h2>
+<h2>Pourquoi rsync</h2>
+<p>rsync est un outil indispensable pour les administrateurs de mini-serveurs Linux. Il ne copie pas l'intégralité des fichiers à chaque exécution, mais uniquement les différences entre la source et la destination. Cela rend la deuxième copie extrêmement rapide comparée à une copie brute. L'outil possède également la capacité unique de reprendre un transfert interrompu là où il s'est arrêté, ce qui est vital pour les connexions instables. Il conserve scrupuleusement les droits d'accès, les dates de modification et les propriétaires des fichiers, assurant ainsi l'intégrité du système de fichiers. rsync fonctionne aussi bien en local sur le même disque que par SSH entre deux machines. La plupart des distributions comme Debian ou Ubuntu l'ont installé par défaut. Dans le cas contraire, la commande d'installation est simple :</p>
+<p>sudo apt install rsync</p>
+<h2>La barre oblique finale</h2>
+<p>La barre oblique finale dans le chemin source est le piège le plus courant pour les débutants. Elle change radicalement ce qui est copié. Considérez ces deux commandes :</p>
+<p>rsync -a /home/machine/documents/ /mnt/usb/sauvegarde/</p>
+<p>Cette commande copie le CONTENU du dossier documents directement dans le dossier sauvegarde. Si vous avez un fichier test.txt à l'intérieur, il se trouvera à /mnt/usb/sauvegarde/test.txt. La barre oblique après la destination ne change rien au comportement de rsync ; elle indique simplement que c'est le chemin d'arrivée.</p>
+<p>En revanche, cette commande :</p>
+<p>rsync -a /home/machine/documents /mnt/usb/sauvegarde/</p>
+<p>Copie le dossier documents LUI-MÊME dans sauvegarde. Le résultat sera un sous-dossier nommé documents au sein de sauvegarde, contenant à l'intérieur les fichiers originaux. Pour éviter toute confusion, il est recommandé de toujours mettre une barre oblique à la fin de la source quand on veut copier le contenu d'un dossier spécifique. Avant chaque exécution importante, testez impérativement avec l'option --dry-run pour vérifier que le comportement correspond à vos attentes sans toucher aux fichiers.</p>
+<h2>Les options essentielles</h2>
+<div class="tableau"><table><thead><tr><th>Option</th><th>Effet</th></tr></thead><tbody><tr><td>-a</td><td>Archive : rend la copie récursive, conserve les droits, dates, propriétaires et liens symboliques.</td></tr><tr><td>-v</td><td>Verbose : affiche les fichiers traités en cours d'opération pour un suivi visuel.</td></tr><tr><td>-h</td><td>Human-readable : affiche les tailles des fichiers en Mo ou Go au lieu de bytes bruts.</td></tr><tr><td>-z</td><td>Compress : compresse les données pendant le transfert, utile pour Internet mais inutile sur un disque local rapide.</td></tr><tr><td>-P</td><td>Partial : affiche la progression et permet de reprendre un fichier interrompu sans tout recommencer.</td></tr><tr><td>--delete</td><td>Delete : supprime dans la destination ce qui n'existe plus dans la source pour créer un miroir.</td></tr><tr><td>--exclude</td><td>Ignore : exclut les fichiers qui correspondent à un motif donné, comme une extension ou un nom.</td></tr><tr><td>--dry-run ou -n</td><td>Simulation : montre ce qui serait fait sans rien modifier physiquement sur le système.</td></tr></tbody></table></div>
+<p>Il est conseillé de combiner souvent -a, -v et -h pour une visibilité maximale en écrivant simplement -avh dans la ligne de commande.</p>
+<h2>Exemples</h2>
+<p>Le premier exemple illustre une copie locale vers un disque USB branché sur la machine. Cette commande utilise les options d'archive, de verbose, de tailles lisibles et de reprise partielle :</p>
+<p>rsync -avhP /home/machine/documents/ /mnt/usb/documents/</p>
+<p>Le deuxième exemple montre comment envoyer des données vers un autre serveur distant via SSH en utilisant un port personnalisé. Ici, machine@serveur représente l'utilisateur et le nom ou l'adresse IP du serveur cible :</p>
+<p>rsync -avhz -e "ssh -p 2222" /home/machine/documents/ machine@serveur:/sauvegarde/documents/</p>
+<p>Le troisième exemple démontre la création d'un miroir exact avec suppression des fichiers orphelins. Il est impératif de lancer d'abord la commande en mode simulation pour vérifier que rien ne sera supprimé par erreur :</p>
+<p>rsync -avh --delete --dry-run /home/machine/documents/ /mnt/usb/documents/</p>
+<p>Après avoir lu attentivement la liste affichée par la simulation, lancez la même commande sans l'option --dry-run pour appliquer les changements. Vous pouvez également ajouter des règles d'exclusion pour ignorer des dossiers inutiles comme :</p>
+<p>rsync -avh --exclude='*.tmp' --exclude='node_modules' /home/machine/projets/ /mnt/usb/projets/</p>
+<h2>Automatiser</h2>
+<p>Pour automatiser la sauvegarde, il suffit d'ajouter une ligne dans le fichier de configuration du planificateur de tâches. Voici un exemple de crontab qui lance la copie chaque nuit à 2 heures et écrit le résultat dans un fichier journal :</p>
+<p>0 2 * * * rsync -ah /home/machine/documents/ /mnt/usb/documents/ &gt;&gt; /var/log/rsync-sauvegarde.log 2&gt;&amp;1</p>
+<p>On place cette ligne avec la commande sudo crontab -e. Notez qu'on n'y met ni -v ni -P, car ces options rendraient le journal illisible en affichant trop de détails ou des barres de progression qui s'étendent sur plusieurs lignes. Une alternative moderne est d'utiliser un minuteur systemd avec un service dédié qui lance la même commande à l'heure programmée. Pensez toujours à lire le fichier de journal de temps en temps pour détecter les erreurs éventuelles.</p>
+<h2>Erreurs fréquentes</h2>
+<p>Utiliser --delete sans simulation préalable est une erreur critique car cela peut effacer des fichiers utiles présents sur la destination mais absents de la source. D'où l'importance absolue de toujours tester avec --dry-run avant toute suppression réelle.</p>
+<p>Les problèmes de permissions surviennent souvent quand on copie des fichiers d'un autre utilisateur sans les droits appropriés ou vers un disque formaté en FAT ou NTFS qui ne garde pas les droits Linux. Dans ce cas, rsync peut échouer ou copier des fichiers avec des permissions incorrectes, rendant le système instable.</p>
+<p>Le manque d'espace disque sur la destination est une cause fréquente d'échec de transfert. Il faut vérifier l'espace disponible avec df -h avant de lancer une grande synchronisation pour éviter que la commande ne s'arrête partiellement ou ne plante complètement.</p>
+<h2>Questions fréquentes</h2>
+<p><strong>rsync est-il une sauvegarde ?</strong> Non, car il n'a pas d'historique et une suppression ou une erreur est recopiée à l'identique. Pour des sauvegardes avec historique voir restic.</p>
+<p><strong>rsync copie-t-il tout à chaque fois ?</strong> Non, seulement les fichiers modifiés après la première copie.</p>
+<p><strong>Comment copier vers un serveur dont le port SSH n'est pas 22 ?</strong> Avec l'option -e "ssh -p 2222" en remplaçant 2222 par le bon numéro.</p>
+</article>
+<aside class="produit-lie"><strong>Pour aller plus loin</strong> (cet outil reste gratuit) : <a href="https://hermesjourney682.gumroad.com/l/srirzp" rel="noopener">Pack d&#x27;automatisation et de sauvegardes pour serveur Linux</a>, un produit payant sur Gumroad. Scripts d&#x27;automatisation et de sauvegarde pour serveur Linux, avec notifications Telegram.</aside>
+</main>
+<footer>Linux &amp; DevOps Hub : outils gratuits pour mini-serveurs Linux. Textes rédigés avec l'aide d'une IA et relus (voir <a href="../../a-propos/">À propos</a>).</footer>
+</body>
+</html>

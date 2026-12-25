@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Générateur de reverse proxy Nginx | Linux &amp; DevOps Hub</title>
+<meta name="description" content="Indiquez votre domaine et le port de votre application : l&#x27;outil écrit le bloc server de Nginx, les commandes pour l&#x27;activer et celles de certbot pour le HTTPS. Gratuit, dans votre navigateur.">
+<link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/outils/nginx/">
+<link rel="stylesheet" href="../../assets/style.css">
+<meta property="og:title" content="Générateur de reverse proxy Nginx | Linux &amp; DevOps Hub">
+<meta property="og:description" content="Indiquez votre domaine et le port de votre application : l&#x27;outil écrit le bloc server de Nginx, les commandes pour l&#x27;activer et celles de certbot pour le HTTPS. Gratuit, dans votre navigateur.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+</head>
+<body>
+<header class="site"><div><a class="nom" href="../../">Linux &amp; DevOps Hub</a><nav><a href="../../#outils">Outils</a> <a href="../../a-propos/">À propos</a></nav></div></header>
+<main>
+<h1>Générateur de reverse proxy Nginx</h1>
+<p class="chapo">Indiquez votre domaine et le port de votre application : l&#x27;outil écrit le bloc server de Nginx, les commandes pour l&#x27;activer et celles de certbot pour le HTTPS. Gratuit, dans votre navigateur.</p>
+<section class="outil" aria-label="Outil"><div id="outil" data-slug="nginx"><noscript>Cet outil a besoin de JavaScript pour fonctionner dans votre navigateur.</noscript></div></section>
+<script src="../../assets/nginx.js" defer></script>
+<article class="texte">
+<h2>Configurer Nginx en reverse proxy</h2>
+<h2>Qu'est-ce qu'un reverse proxy</h2>
+<p>Un reverse proxy est un serveur placé devant vos applications web pour gérer le trafic entrant. Il reçoit toutes les requêtes sur les ports 80 et 443 et les transmet à l'application interne concernée selon le nom de domaine demandé dans l'en-tête Host. Cette architecture offre plusieurs avantages majeurs pour la sécurité et la simplification de l'administration. Vous disposez d'un seul point d'entrée à protéger au lieu de sécuriser chaque application individuellement. Les applications écoutent seulement en local sur des ports non standards comme 8080 ou 3000, ce qui les rend invisibles pour le réseau externe. Le certificat HTTPS est géré à un seul endroit centralisé, simplifiant ainsi la gestion des renouvellements et la configuration de la sécurité SSL/TLS pour l'ensemble du parc applicatif.</p>
+<h2>Un bloc server commenté</h2>
+<p>server {</p>
+<h2>Écoute sur le port 80 IPv4</h2>
+<p>listen 80;</p>
+<h2>Écoute sur le port 80 IPv6</h2>
+<p>listen [::]:80;</p>
+<h2>Nom de domaine du site à servir</h2>
+<p>server_name exemple.fr;</p>
+<h2>Séparation logique entre la définition du serveur et les routes</h2>
+<p>location / {</p>
+<h2>Transmet le nom de domaine original demandé par le visiteur</h2>
+<p>proxy_set_header Host $host;</p>
+<h2>Envoie l'adresse IP réelle du client derrière le proxy</h2>
+<p>proxy_set_header X-Real-IP $remote_addr;</p>
+<h2>Ajoute toutes les adresses IP de la chaîne de proxys traversées</h2>
+<p>proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;</p>
+<h2>Indique si la requête originale venait de HTTP ou HTTPS</h2>
+<p>proxy_set_header X-Forwarded-Proto $scheme; } }</p>
+<p>Le port d'écoute 80 capte le trafic non chiffré avant redirection. Le nom de domaine servi détermine quelle application backend recevoir. La transmission de la requête vers l'application locale se fait via l'adresse IP 127.0.0.1 et le port 8080. On transmet l'en-tête Host pour que l'application connaisse le nom demandé par l'utilisateur, évitant ainsi les erreurs de routage interne. L'en-tête X-Real-IP permet à l'application d'identifier l'adresse réelle du visiteur et non celle du proxy. X-Forwarded-For conserve la liste complète des adresses IP traversées pour le débogage ou l'analyse géographique. Enfin, X-Forwarded-Proto informe l'application sur le protocole d'origine utilisé par le client, essentiel pour gérer les sessions sécurisées correctement.</p>
+<h2>Activer le site</h2>
+<p>On écrit le fichier de configuration avec sudo nano /etc/nginx/sites-available/exemple.fr. On l'active avec sudo ln -s /etc/nginx/sites-available/exemple.fr /etc/nginx/sites-enabled/exemple.fr. On teste la syntaxe avec sudo nginx -t, qui doit afficher « syntax is ok » et « test is successful ». Puis on applique les changements avec sudo systemctl reload nginx, qui recharge la configuration sans couper les connexions actives des utilisateurs.</p>
+<h2>HTTPS avec Let's Encrypt</h2>
+<p>Pour installer un certificat valide, le nom de domaine doit pointer vers l'adresse IP publique de la box internet et les ports 80 et 443 doivent être redirigés vers le serveur Linux. On installe les outils nécessaires avec sudo apt install certbot python3-certbot-nginx. On lance la procédure d'obtention du certificat avec sudo certbot --nginx -d exemple.fr. Chaque commande s'exécute dans un bloc de code séparé pour une clarté maximale. Le script certbot modifie automatiquement le fichier du site pour ajouter le certificat et la redirection vers HTTPS. Le renouvellement est automatique grâce à une tâche planifiée installée avec le paquet, et sudo certbot renew --dry-run permet de tester cette automatisation sans appliquer les changements immédiatement.</p>
+<h2>WebSocket et gros envois</h2>
+<p>Pour une application qui utilise des WebSocket, on ajoute dans le bloc location un second bloc de code spécifique. Il contient proxy_http_version 1.1;, proxy_set_header Upgrade $http_upgrade; et proxy_set_header Connection "upgrade"; pour maintenir la connexion ouverte. Nginx refuse par défaut les envois de plus de 1 Mo, d'où l'erreur 413 retournée au client. On augmente cette limite avec client_max_body_size 100M; placé dans le bloc server principal, avant ou après la directive location. Cette modification permet aux applications de téléverser des fichiers volumineux sans interruption du service.</p>
+<h2>Erreurs fréquentes</h2>
+<p><strong>502 Bad Gateway</strong>, qui signifie que l'application ne répond pas sur le port indiqué dans proxy_pass, à vérifier avec sudo ss -tlnp pour confirmer que le processus écoute bien. <strong>Oubli de sudo nginx -t avant le rechargement</strong>, ce qui peut entraîner une application de configuration invalide et un redémarrage échoué du service. <strong>Conflit de server_name</strong>, quand deux fichiers déclarent le même nom et que Nginx n'en garde qu'un en affichant un avertissement lors du test de syntaxe.</p>
+<h2>Questions fréquentes</h2>
+<p><strong>Peut-on servir plusieurs sites avec un seul Nginx ?</strong> Oui, un fichier par site avec son propre server_name suffit pour isoler les configurations. <strong>Où lire les erreurs ?</strong> Dans le fichier /var/log/nginx/error.log qui contient les messages de débogage détaillés. <strong>Faut-il ouvrir le port 8080 dans le pare-feu ?</strong> Non, seuls 80 et 443 doivent être ouverts pour exposer correctement le service au public.</p>
+</article>
+<aside class="produit-lie"><strong>Pour aller plus loin</strong> (cet outil reste gratuit) : <a href="https://hermesjourney682.gumroad.com/l/ubnoyo" rel="noopener">Guide pratique : Mini-Serveur Linux (sécurité et automatisation)</a>, un produit payant sur Gumroad. Guide PDF pour installer, sécuriser et automatiser un mini-serveur Linux, avec un script d&#x27;installation, une fiche mémo et un exemple Docker Compose.</aside>
+</main>
+<footer>Linux &amp; DevOps Hub : outils gratuits pour mini-serveurs Linux. Textes rédigés avec l'aide d'une IA et relus (voir <a href="../../a-propos/">À propos</a>).</footer>
+</body>
+</html>
