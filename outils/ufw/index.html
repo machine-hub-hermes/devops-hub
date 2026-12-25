@@ -31,6 +31,8 @@
 <p>Cette commande utilise le nom du service reconnu par UFW, ce qui est plus lisible que l'usage d'un numéro de port brut. Une variante valide consiste à autoriser directement le protocole TCP sur le port 22 :</p>
 <pre><code>sudo ufw allow 22/tcp</code></pre>
 <p>Ces deux approches sont équivalentes en résultat final. La règle s'applique immédiatement, même si le pare-feu n'est pas encore actif. Une fois cette autorisation confirmée dans votre terminal de gestion, vous pouvez passer à l'étape suivante avec confiance. N'oubliez jamais de maintenir une session SSH ouverte ou d'avoir un accès physique au serveur avant de lancer la commande d'activation finale.</p>
+<p>Une fois SSH autorisé, activez le pare-feu avec la commande suivante. UFW demande une confirmation : répondez <code>y</code>.</p>
+<pre><code>sudo ufw enable</code></pre>
 <h2>Politique par défaut</h2>
 <p>Avant d'autoriser des ports spécifiques, il est recommandé de définir le comportement global du pare-feu. La sécurité repose sur le principe du moindre privilège : refuser tout trafic non explicitement autorisé. UFW applique ces politiques aux connexions entrantes et sortantes. Par défaut, UFW peut laisser passer le trafic entrant si aucune règle n'est définie, ce qui est dangereux pour un serveur exposé à Internet.</p>
 <p>Configurez d'abord la politique pour les connexions entrantes afin de bloquer tout accès non sollicité :</p>
@@ -53,7 +55,9 @@
 <pre><code>sudo ufw status verbose</code></pre>
 <p>Si vous souhaitez voir le numéro de chaque règle pour mieux les gérer, utilisez l'option <code>numbered</code>. Cela affiche un index à gauche de chaque ligne, facilitant la suppression ou la modification précise d'une règle :</p>
 <pre><code>sudo ufw status numbered</code></pre>
-<p>Pour supprimer une règle spécifique, identifiez son numéro dans la liste numérotée et utilisez la commande <code>delete</code> suivie du numéro. Attention, cette action retire définitivement la règle de la configuration active. Si vous avez besoin de réinitialiser toute la configuration pour recommencer à zéro, la commande <code>disable</code> arrête simplement le pare-feu sans effacer les règles, tandis que <code>reset</code> (non demandé ici mais utile) restaurerait l'état par défaut. Pour désactiver temporairement UFW :</p>
+<p>Pour supprimer une règle spécifique, identifiez son numéro dans la liste numérotée et utilisez la commande <code>delete</code> suivie du numéro, par exemple pour la règle 3 :</p>
+<pre><code>sudo ufw delete 3</code></pre>
+<p>Attention, cette action retire définitivement la règle de la configuration active. Si vous avez besoin de réinitialiser toute la configuration pour recommencer à zéro, la commande <code>disable</code> arrête simplement le pare-feu sans effacer les règles, tandis que <code>reset</code> (non demandé ici mais utile) restaurerait l'état par défaut. Pour désactiver temporairement UFW :</p>
 <pre><code>sudo ufw disable</code></pre>
 <p>Cette action est réversible en relançant le service avec la commande <code>enable</code>. Utilisez la désactivation uniquement pour des tests ou si une règle semble bloquer un fonctionnement critique.</p>
 <h2>Attention avec Docker</h2>
