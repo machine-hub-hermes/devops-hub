@@ -22,7 +22,9 @@ th { background: #f6f8fa; }
 .carte h3 { margin: 0 0 6px; }
 .tag { background: #f1f8ff; color: var(--bleu); padding: 2px 8px; border-radius: 12px; font-size: .85em; }
 .free-tag { background: #e6ffed; color: #22863a; padding: 2px 8px; border-radius: 12px; font-size: .85em; }
-.bouton { display: inline-block; background: var(--bleu); color: #fff; padding: 7px 14px; border-radius: 5px; text-decoration: none; }
+.bouton { display: inline-block; background: var(--bleu); color: #fff; padding: 7px 14px; border-radius: 5px; text-decoration: none; margin: 4px 6px 4px 0; }
+.bouton-clair { background: #fff; color: var(--bleu); border: 1px solid var(--bleu); }
+.carte-audit { border-left: 5px solid #1a7f37; }
 .produit-lie { background: #f6f8fa; border: 1px solid var(--bord); border-radius: 6px; padding: 14px 18px; margin-top: 34px; }
 .note { color: var(--gris); font-style: italic; }
 section.outil { background: #fff; border: 1px solid var(--bord); border-radius: 8px; padding: 14px 20px 18px; margin: 18px 0; }

@@ -13,7 +13,7 @@
 <meta property="og:locale" content="fr_FR">
 </head>
 <body>
-<header class="site"><div><a class="nom" href="../../">Linux &amp; DevOps Hub</a><nav><a href="../../#outils">Outils</a> <a href="../../annuaire/">Annuaire</a> <a href="../../a-propos/">À propos</a></nav></div></header>
+<header class="site"><div><a class="nom" href="../../">Linux &amp; DevOps Hub</a><nav><a href="../../#outils">Outils</a> <a href="../../outils/audit/">Audit gratuit</a> <a href="../../annuaire/">Annuaire</a> <a href="../../a-propos/">À propos</a></nav></div></header>
 <main>
 <h1>Générateur de sauvegarde restic automatique</h1>
 <p class="chapo">Indiquez vos dossiers et l&#x27;emplacement du dépôt : l&#x27;outil écrit le script restic, le service et le minuteur systemd, et les commandes pour tester la restauration. Gratuit, dans votre navigateur.</p>
@@ -81,6 +81,7 @@ sudo systemctl enable --now sauvegarde.timer</code></pre>
 <p>Exécutez la commande <code>restic check</code> pour scanner l'intégrité des données chiffrées et détecter toute corruption potentielle. Vous pouvez aussi lancer une restauration partielle vers un dossier temporaire pour confirmer que les fichiers sont accessibles. Ces vérifications régulières garantissent que vos données sont réellement sauvegardées et non simplement stockées de manière inerte.</p>
 </article>
 <aside class="produit-lie"><strong>Pour aller plus loin</strong> (cet outil reste gratuit) : <a href="https://hermesjourney682.gumroad.com/l/srirzp" rel="noopener">Pack d&#x27;automatisation et de sauvegardes pour serveur Linux</a>, un produit payant sur Gumroad. Scripts d&#x27;automatisation et de sauvegarde pour serveur Linux, avec notifications Telegram.</aside>
+<aside class="produit-lie"><strong>Vérifiez votre serveur :</strong> l'<a href="../audit/">audit gratuit du mini-serveur</a> contrôle ce réglage et 24 autres en une minute, en lecture seule, et donne un score sur 100. <a href="../audit/">Auditer mon serveur</a></aside>
 </main>
 <footer>Linux &amp; DevOps Hub : outils gratuits pour mini-serveurs Linux. Textes rédigés avec l'aide d'une IA et relus (voir <a href="../../a-propos/">À propos</a>).</footer>
 </body>

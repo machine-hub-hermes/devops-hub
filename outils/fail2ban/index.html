@@ -13,7 +13,7 @@
 <meta property="og:locale" content="fr_FR">
 </head>
 <body>
-<header class="site"><div><a class="nom" href="../../">Linux &amp; DevOps Hub</a><nav><a href="../../#outils">Outils</a> <a href="../../annuaire/">Annuaire</a> <a href="../../a-propos/">À propos</a></nav></div></header>
+<header class="site"><div><a class="nom" href="../../">Linux &amp; DevOps Hub</a><nav><a href="../../#outils">Outils</a> <a href="../../outils/audit/">Audit gratuit</a> <a href="../../annuaire/">Annuaire</a> <a href="../../a-propos/">À propos</a></nav></div></header>
 <main>
 <h1>Générateur de configuration fail2ban (jail.local)</h1>
 <p class="chapo">Réglez la durée de bannissement, le nombre d&#x27;essais et les adresses à ignorer : l&#x27;outil écrit un fichier jail.local commenté pour protéger SSH. Gratuit, dans votre navigateur.</p>
@@ -69,6 +69,7 @@ backend = systemd  # utilise les journaux de systemd au lieu des fichiers texte<
 <p><strong>Comment protéger aussi un autre service ?</strong> En ajoutant une section de prison propre à ce service avec <code>enabled = true</code>, après avoir vérifié son nom exact dans la documentation officielle de fail2ban.</p>
 </article>
 <aside class="produit-lie"><strong>Pour aller plus loin</strong> (cet outil reste gratuit) : <a href="https://hermesjourney682.gumroad.com/l/ubnoyo" rel="noopener">Guide pratique : Mini-Serveur Linux (sécurité et automatisation)</a>, un produit payant sur Gumroad. Guide PDF pour installer, sécuriser et automatiser un mini-serveur Linux, avec un script d&#x27;installation, une fiche mémo et un exemple Docker Compose.</aside>
+<aside class="produit-lie"><strong>Vérifiez votre serveur :</strong> l'<a href="../audit/">audit gratuit du mini-serveur</a> contrôle ce réglage et 24 autres en une minute, en lecture seule, et donne un score sur 100. <a href="../audit/">Auditer mon serveur</a></aside>
 </main>
 <footer>Linux &amp; DevOps Hub : outils gratuits pour mini-serveurs Linux. Textes rédigés avec l'aide d'une IA et relus (voir <a href="../../a-propos/">À propos</a>).</footer>
 </body>

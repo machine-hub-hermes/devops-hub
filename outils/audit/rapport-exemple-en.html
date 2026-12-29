@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Audit mini-serveur : 64/100 (serveur-test)</title>
+<style>
+:root { --fond: #f4f6f8; --carte: #fff; --texte: #1b1f24; --doux: #57606a; --bord: #d8dee4; --code: #f0f3f6;
+        --ok: #1a7f37; --att: #9a6700; --cor: #cf222e; --nd: #6e7781; --piste: #e3e8ee; }
+@media (prefers-color-scheme: dark) {
+  :root { --fond: #0d1117; --carte: #161b22; --texte: #e6edf3; --doux: #9198a1; --bord: #30363d; --code: #0d1117;
+          --ok: #3fb950; --att: #d29922; --cor: #f85149; --nd: #8b949e; --piste: #30363d; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fond); color: var(--texte); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.page { max-width: 56rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+.etiquette { text-transform: uppercase; letter-spacing: .08em; font-size: .78rem; color: var(--doux); font-weight: 600; }
+h1 { font-size: 1.6rem; margin: .2rem 0 .3rem; }
+h2 { font-size: 1.15rem; margin: 2.2rem 0 .8rem; }
+.meta { color: var(--doux); margin: 0; font-size: .95rem; }
+.tete { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center; background: var(--carte); border: 1px solid var(--bord);
+        border-radius: 14px; padding: 1.4rem 1.6rem; margin-top: 1rem; }
+.anneau { width: 9.5rem; height: 9.5rem; border-radius: 50%; flex: none; display: grid; place-items: center;
+          background: conic-gradient(var(--c) calc(var(--p) * 1%), var(--piste) 0); }
+.anneau div { width: 7.4rem; height: 7.4rem; border-radius: 50%; background: var(--carte); display: grid; place-items: center; text-align: center; }
+.anneau strong { font-size: 2.7rem; line-height: 1; display: block; }
+.anneau span { color: var(--doux); font-size: .85rem; }
+.resume { flex: 1 1 20rem; }
+.verdict { font-size: 1.2rem; font-weight: 650; margin: 0 0 .7rem; }
+.puces { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.puces li { border: 1px solid var(--bord); border-radius: 999px; padding: .15rem .7rem; font-size: .9rem; }
+.puces b { margin-right: .3rem; }
+.v-ok { color: var(--ok); } .v-att { color: var(--att); } .v-cor { color: var(--cor); } .v-nd { color: var(--nd); }
+ol.prio { background: var(--carte); border: 1px solid var(--bord); border-radius: 12px; padding: .9rem 1.2rem .9rem 2.6rem; margin: 0; }
+ol.prio li { margin: .35rem 0; }
+ol.prio a { color: inherit; }
+.gain { display: inline-block; margin-left: .4rem; font-size: .82rem; font-weight: 700; color: var(--ok); white-space: nowrap; }
+.familles { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .7rem; }
+.fam { background: var(--carte); border: 1px solid var(--bord); border-radius: 10px; padding: .7rem .9rem; }
+.fam p { margin: 0 0 .4rem; display: flex; justify-content: space-between; gap: .5rem; font-size: .95rem; }
+.barre { height: 8px; border-radius: 4px; background: var(--piste); overflow: hidden; }
+.barre i { display: block; height: 100%; background: var(--c); }
+h3 { font-size: 1rem; margin: 1.6rem 0 .5rem; color: var(--doux); text-transform: uppercase; letter-spacing: .05em; }
+.point { background: var(--carte); border: 1px solid var(--bord); border-left: 5px solid var(--nd); border-radius: 8px; padding: .65rem 1rem; margin: .5rem 0; }
+.point.ok { border-left-color: var(--ok); } .point.att { border-left-color: var(--att); } .point.cor { border-left-color: var(--cor); }
+.point p { margin: .3rem 0; }
+.titre { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .6rem; }
+.badge { font-size: .72rem; font-weight: 700; letter-spacing: .03em; padding: .1rem .5rem; border-radius: 4px; color: #fff; background: var(--nd); }
+.ok .badge { background: var(--ok); } .att .badge { background: var(--att); } .cor .badge { background: var(--cor); }
+.poids { margin-left: auto; color: var(--doux); font-size: .82rem; }
+.detail { color: var(--doux); font-size: .93rem; overflow-wrap: anywhere; }
+pre { background: var(--code); border: 1px solid var(--bord); padding: .55rem .75rem; border-radius: 6px; overflow-x: auto; margin: .4rem 0; font-size: .88rem; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+a { color: #0969da; }
+@media (prefers-color-scheme: dark) { a { color: #4493f8; } }
+footer { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--bord); color: var(--doux); font-size: .88rem; }
+@media print { body { background: #fff; } .point, .tete, .fam, ol.prio { break-inside: avoid; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+<div class="page">
+<p class="etiquette">Audit mini-serveur 1.0</p>
+<h1>serveur-test</h1>
+<p class="meta">2026-12-29 02:42 · Debian GNU/Linux 12 (bookworm)</p>
+<section class="tete">
+<div class="anneau" style="--p:64;--c:#bc4c00"><div><p style="margin:0"><strong>64</strong><span>/ 100</span></p></div></div>
+<div class="resume">
+<p class="verdict">Fragile: several basic protections are missing.</p>
+<ul class="puces">
+<li><b class="v-ok">13</b>OK</li>
+<li><b class="v-att">8</b>WARNING</li>
+<li><b class="v-cor">4</b>TO FIX</li>
+<li><b class="v-nd">0</b>NOT CHECKED (excluded from the score)</li>
+</ul>
+</div>
+</section>
+<h2>Where to start</h2>
+<ol class="prio">
+<li><a href="#sauv_recente">Recent backup (less than 8 days old)</a><span class="gain">+7 pts</span></li>
+<li><a href="#dk_ports">No container port open to the whole network</a><span class="gain">+6 pts</span></li>
+<li><a href="#sauv_planifiee">Scheduled backup</a><span class="gain">+5 pts</span></li>
+<li><a href="#ssh_pass">SSH password login disabled</a><span class="gain">+4 pts</span></li>
+<li><a href="#f2b_service">fail2ban starts at boot</a><span class="gain">+3 pts</span></li>
+</ol>
+<h2>By family</h2>
+<div class="familles">
+<div class="fam"><p><span>SSH access</span><b>65 %</b></p><div class="barre"><i style="width:65%;--c:var(--att)"></i></div></div>
+<div class="fam"><p><span>Firewall</span><b>100 %</b></p><div class="barre"><i style="width:100%;--c:var(--ok)"></i></div></div>
+<div class="fam"><p><span>fail2ban</span><b>50 %</b></p><div class="barre"><i style="width:50%;--c:var(--att)"></i></div></div>
+<div class="fam"><p><span>Updates</span><b>80 %</b></p><div class="barre"><i style="width:80%;--c:var(--att)"></i></div></div>
+<div class="fam"><p><span>Backups</span><b>29 %</b></p><div class="barre"><i style="width:29%;--c:var(--cor)"></i></div></div>
+<div class="fam"><p><span>Docker</span><b>46 %</b></p><div class="barre"><i style="width:46%;--c:var(--cor)"></i></div></div>
+<div class="fam"><p><span>Accounts, disks and services</span><b>82 %</b></p><div class="barre"><i style="width:82%;--c:var(--att)"></i></div></div>
+</div>
+<h2>The 25 checks in detail</h2>
+<h3>SSH access</h3>
+<div class="point att" id="ssh_pass">
+<p class="titre"><span class="badge">WARNING</span><strong>SSH password login disabled</strong><span class="poids">8 pts</span></p>
+<p class="detail">PasswordAuthentication no, but KbdInteractiveAuthentication yes (default) with UsePAM yes: PAM can still ask for a password</p>
+<p><strong>Why it matters.</strong> Bots try thousands of passwords a day against every reachable SSH server. A key cannot be guessed; a password eventually falls.</p>
+<p><strong>How to fix.</strong> First make sure key login works. Then put the settings in a file whose name starts with 01: sshd keeps the first value it reads, so this file wins over Ubuntu's 50-cloud-init.conf. Keep a second session open while you test.</p>
+<pre><code>printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\n' | sudo tee -a /etc/ssh/sshd_config.d/01-hardening.conf
+sudo sshd -t &amp;&amp; sudo systemctl reload ssh</code></pre>
+<p>Learn more (in French) : <a href="https://machine-hub-hermes.github.io/devops-hub/outils/ssh-config/">https://machine-hub-hermes.github.io/devops-hub/outils/ssh-config/</a></p>
+</div>
+<div class="point ok" id="ssh_root">
+<p class="titre"><span class="badge">OK</span><strong>No root login with a password</strong><span class="poids">6 pts</span></p>
+<p class="detail">PermitRootLogin prohibit-password: root only with a key</p>
+</div>
+<div class="point att" id="ssh_cle">
+<p class="titre"><span class="badge">WARNING</span><strong>An ed25519 SSH key is authorized</strong><span class="poids">4 pts</span></p>
+<p class="detail">1 authorized key(s), none ed25519 (RSA or ECDSA only)</p>
+<p><strong>Why it matters.</strong> The key replaces the password. ed25519 is today's recommended format: short, fast and strong.</p>
+<p><strong>How to fix.</strong> On your computer (not on the server), create a key and copy it to the server. Test key login before disabling passwords.</p>
+<pre><code>ssh-keygen -t ed25519
+ssh-copy-id user@server</code></pre>
+<p>Learn more (in French) : <a href="https://machine-hub-hermes.github.io/devops-hub/outils/ssh-config/">https://machine-hub-hermes.github.io/devops-hub/outils/ssh-config/</a></p>
+</div>
+<div class="point att" id="ssh_essais">
+<p class="titre"><span class="badge">WARNING</span><strong>SSH attempts per connection limited (MaxAuthTries)</strong><span class="poids">2 pts</span></p>
+<p class="detail">MaxAuthTries not set (default: 6)</p>
+<p><strong>Why it matters.</strong> Fewer attempts per connection slows brute-force attacks. A modest gain: keys and fail2ban do the real work.</p>
+<p><strong>How to fix.</strong> Add MaxAuthTries 3 to the same file. If your SSH agent holds many keys, pick the right one with IdentitiesOnly yes in ~/.ssh/config, or the server will cut you off before reaching it.</p>
+<pre><code>echo 'MaxAuthTries 3' | sudo tee -a /etc/ssh/sshd_config.d/01-hardening.conf
+sudo sshd -t &amp;&amp; sudo systemctl reload ssh</code></pre>
+<p>Learn more (in French) : <a href="https://machine-hub-hermes.github.io/devops-hub/outils/ssh-config/">https://machine-hub-hermes.github.io/devops-hub/outils/ssh-config/</a></p>
+</div>
+<h3>Firewall</h3>
+<div class="point ok" id="ufw_actif">
+<p class="titre"><span class="badge">OK</span><strong>Firewall enabled</strong><span class="poids">8 pts</span></p>
+<p class="detail">UFW is enabled (ENABLED=yes)</p>
+</div>
+<div class="point ok" id="ufw_defaut">
+<p class="titre"><span class="badge">OK</span><strong>Incoming connections denied by default</strong><span class="poids">5 pts</span></p>
+<p class="detail">DEFAULT_INPUT_POLICY=DROP</p>
+</div>
+<h3>fail2ban</h3>
+<div class="point ok" id="f2b_installe">
+<p class="titre"><span class="badge">OK</span><strong>fail2ban installed</strong><span class="poids">3 pts</span></p>
+<p class="detail">fail2ban is installed</p>
+</div>
+<div class="point cor" id="f2b_service">
+<p class="titre"><span class="badge">TO FIX</span><strong>fail2ban starts at boot</strong><span class="poids">3 pts</span></p>
+<p class="detail">The fail2ban service is not enabled at boot</p>
+<p><strong>Why it matters.</strong> Installed but stopped, fail2ban protects nothing. It must start again on its own after a reboot.</p>
+<p><strong>How to fix.</strong> Enable the service and check that it runs. If it refuses to start, the cause is in its log.</p>
+<pre><code>sudo systemctl enable --now fail2ban
+systemctl status fail2ban --no-pager
+sudo journalctl -u fail2ban -n 30 --no-pager</code></pre>
+<p>Learn more (in French) : <a href="https://machine-hub-hermes.github.io/devops-hub/outils/fail2ban/">https://machine-hub-hermes.github.io/devops-hub/outils/fail2ban/</a></p>
+</div>
+<div class="point att" id="f2b_sshd">
+<p class="titre"><span class="badge">WARNING</span><strong>fail2ban SSH jail enabled</strong><span class="poids">4 pts</span></p>
+<p class="detail">[sshd] is enabled, but /var/log/auth.log does not exist and no backend = systemd is set: fail2ban cannot see SSH attempts (common on Debian 12)</p>
+<p><strong>Why it matters.</strong> SSH is the most attacked door: fail2ban must watch it first. On Debian 12 and recent Ubuntu, /var/log/auth.log no longer exists: without backend = systemd, fail2ban sees nothing or refuses to start.</p>
+<p><strong>How to fix.</strong> Add a small file in jail.d (it is read after the other settings and leaves your jail.local alone), restart fail2ban, then check that the sshd jail exists.</p>
+<pre><code>printf '[sshd]\nenabled = true\nbackend = systemd\n' | sudo tee /etc/fail2ban/jail.d/sshd.local
+sudo systemctl restart fail2ban
+sudo fail2ban-client status sshd</code></pre>
+<p>Learn more (in French) : <a href="https://machine-hub-hermes.github.io/devops-hub/outils/fail2ban/">https://machine-hub-hermes.github.io/devops-hub/outils/fail2ban/</a></p>
+</div>
+<h3>Updates</h3>
+<div class="point ok" id="maj_auto">
+<p class="titre"><span class="badge">OK</span><strong>Automatic security updates</strong><span class="poids">5 pts</span></p>
+<p class="detail">unattended-upgrades is installed and enabled</p>
+</div>
+<div class="point att" id="maj_attente">
+<p class="titre"><span class="badge">WARNING</span><strong>Few pending updates</strong><span class="poids">4 pts</span></p>
+<p class="detail">4 package(s) to update, 1 of them security</p>
+<p><strong>Why it matters.</strong> Outdated packages are known flaws still open. The count comes from the last list apt downloaded.</p>
+<p><strong>How to fix.</strong> Update, reading the list before you confirm.</p>
+<pre><code>sudo apt update
+sudo apt upgrade</code></pre>
+</div>
+<div class="point ok" id="redemarrage">
+<p class="titre"><span class="badge">OK</span><strong>No pending reboot</strong><span class="poids">1 pts</span></p>
+<p class="detail">No pending reboot</p>
+</div>
+<h3>Backups</h3>
+<div class="point ok" id="sauv_outil">
+<p class="titre"><span class="badge">OK</span><strong>Backup tool installed</strong><span class="poids">5 pts</span></p>
+<p class="detail">Backup tool found: restic</p>
+</div>
+<div class="point cor" id="sauv_planifiee">
+<p class="titre"><span class="badge">TO FIX</span><strong>Scheduled backup</strong><span class="poids">5 pts</span></p>
+<p class="detail">No backup cron job or systemd timer</p>
+<p><strong>Why it matters.</strong> A backup you run by hand ends up forgotten. It must run on its own, every night.</p>
+<p><strong>How to fix.</strong> Create a systemd timer (or a line in /etc/cron.d) that runs the backup every night, then check its next run.</p>
+<pre><code>systemctl list-timers --all --no-pager</code></pre>
+<p>Learn more (in French) : <a href="https://machine-hub-hermes.github.io/devops-hub/outils/systemd/">https://machine-hub-hermes.github.io/devops-hub/outils/systemd/</a></p>
+</div>
+<div class="point cor" id="sauv_recente">
+<p class="titre"><span class="badge">TO FIX</span><strong>Recent backup (less than 8 days old)</strong><span class="poids">7 pts</span></p>
+<p class="detail">Latest backup found 60 days ago: restic /mnt/sauvegarde/restic. It seems to have stopped</p>
+<p><strong>Why it matters.</strong> A backup that stopped months ago gives false confidence: you find out on the day you need to restore. The script looks for restic, borg, kopia, rsnapshot and duplicity repositories in /mnt, /media, /srv and /backup, and in the accounts' restic and borg caches.</p>
+<p><strong>How to fix.</strong> Run a backup now, check the date of the latest snapshot, then test a restore into /tmp.</p>
+<pre><code>sudo restic -r /mnt/backup/restic snapshots
+sudo restic -r /mnt/backup/restic restore latest --target /tmp/restore-test</code></pre>
+<p>Learn more (in French) : <a href="https://machine-hub-hermes.github.io/devops-hub/outils/restic/">https://machine-hub-hermes.github.io/devops-hub/outils/restic/</a></p>
+</div>
+<h3>Docker</h3>
+<div class="point cor" id="dk_ports">
+<p class="titre"><span class="badge">TO FIX</span><strong>No container port open to the whole network</strong><span class="poids">6 pts</span></p>
+<p class="detail">Ports published on 0.0.0.0 (container:port): uptime-kuma:3001</p>
+<p><strong>Why it matters.</strong> Docker writes its own firewall rules, which bypass UFW: a port published on 0.0.0.0 is reachable even if ufw status says otherwise. Ports 80 and 443 (web proxy) are tolerated.</p>
+<p><strong>How to fix.</strong> In compose.yaml, put 127.0.0.1 in front of the port, then recreate the container. For web access, put a proxy (Caddy, Nginx) in front.</p>
+<pre><code># compose.yaml:  ports: [&quot;127.0.0.1:8080:80&quot;]
+sudo docker compose up -d</code></pre>
+<p>Learn more (in French) : <a href="https://machine-hub-hermes.github.io/devops-hub/outils/docker-compose/">https://machine-hub-hermes.github.io/devops-hub/outils/docker-compose/</a></p>
+</div>
+<div class="point ok" id="dk_groupe">
+<p class="titre"><span class="badge">OK</span><strong>Few accounts in the docker group</strong><span class="poids">2 pts</span></p>
+<p class="detail">1 account(s) in the docker group (alice)</p>
+</div>
+<div class="point att" id="dk_latest">
+<p class="titre"><span class="badge">WARNING</span><strong>Pinned Docker image versions</strong><span class="poids">2 pts</span></p>
+<p class="detail">latest or untagged image: web (nginx:latest)</p>
+<p><strong>Why it matters.</strong> A latest image changes without warning: an update can break a service, and you no longer know which version is running.</p>
+<p><strong>How to fix.</strong> Set a precise version in compose.yaml (for example caddy:2.8), then update when you decide to.</p>
+<pre><code>sudo docker compose pull
+sudo docker compose up -d</code></pre>
+<p>Learn more (in French) : <a href="https://machine-hub-hermes.github.io/devops-hub/outils/docker-compose/">https://machine-hub-hermes.github.io/devops-hub/outils/docker-compose/</a></p>
+</div>
+<div class="point ok" id="dk_socket">
+<p class="titre"><span class="badge">OK</span><strong>No container mounts docker.sock</strong><span class="poids">3 pts</span></p>
+<p class="detail">No container mounts docker.sock</p>
+</div>
+<h3>Accounts, disks and services</h3>
+<div class="point ok" id="uid0">
+<p class="titre"><span class="badge">OK</span><strong>Only one account with UID 0 (root)</strong><span class="poids">3 pts</span></p>
+<p class="detail">Only root has UID 0</p>
+</div>
+<div class="point ok" id="mdp_vides">
+<p class="titre"><span class="badge">OK</span><strong>No account with an empty password</strong><span class="poids">3 pts</span></p>
+<p class="detail">No account with an empty password</p>
+</div>
+<div class="point ok" id="perm_shadow">
+<p class="titre"><span class="badge">OK</span><strong>/etc/shadow not readable by other accounts</strong><span class="poids">2 pts</span></p>
+<p class="detail">/etc/shadow permissions: 640</p>
+</div>
+<div class="point att" id="sudo_nopasswd">
+<p class="titre"><span class="badge">WARNING</span><strong>sudo asks for a password</strong><span class="poids">2 pts</span></p>
+<p class="detail">NOPASSWD rule in: /etc/sudoers.d/90-cloud-init-users</p>
+<p><strong>Why it matters.</strong> With NOPASSWD, anyone who takes over this account (stolen key, compromised app) becomes root with no further obstacle. It is the default on many cloud and Raspberry Pi images.</p>
+<p><strong>How to fix.</strong> First make sure this account has a password you know (or you will lose sudo), then remove NOPASSWD with visudo.</p>
+<pre><code>sudo grep -rn NOPASSWD /etc/sudoers /etc/sudoers.d
+sudo visudo -f /etc/sudoers.d/file_name</code></pre>
+</div>
+<div class="point att" id="disque">
+<p class="titre"><span class="badge">WARNING</span><strong>Disks less than 85 % full</strong><span class="poids">4 pts</span></p>
+<p class="detail">/ is 88 % full</p>
+<p><strong>Why it matters.</strong> A full disk stops databases, logs and backups.</p>
+<p><strong>How to fix.</strong> Find the big directories, then clean up. For Docker, first look at what takes the space.</p>
+<pre><code>sudo du -xh --max-depth=1 /var | sort -h | tail
+sudo docker system df
+sudo journalctl --vacuum-size=200M</code></pre>
+</div>
+<div class="point ok" id="services">
+<p class="titre"><span class="badge">OK</span><strong>No failed systemd service</strong><span class="poids">3 pts</span></p>
+<p class="detail">No failed service</p>
+</div>
+<footer>
+<p>A score is not a guarantee: this audit is not a penetration test. It checks 25 basic settings; it does not test your web applications, your passwords or your router. For a deeper audit, see Lynis (free software).</p>
+<p>Run read-only: nothing was changed, nothing was sent over the Internet. This file is standalone and loads no external resource.</p>
+<p>Report generated by <a href="https://github.com/machine-hub-hermes/audit-mini-serveur">audit-mini-serveur</a> (free, MIT licence). Written with the help of an AI, tested automatically.</p>
+</footer>
+</div>
+</body>
+</html>
