@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>chmod calculator: octal, rwx and symbolic permissions | Linux &amp; DevOps Hub</title>
+<meta name="description" content="Tick the boxes or type 755 or rwxr-xr-x: the calculator converts between notations, explains each right in plain English and gives you the chmod command to copy. Free, runs in your browser.">
+<link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/en/tools/chmod/">
+<link rel="alternate" hreflang="fr" href="https://machine-hub-hermes.github.io/devops-hub/outils/chmod/">
+<link rel="alternate" hreflang="en" href="https://machine-hub-hermes.github.io/devops-hub/en/tools/chmod/">
+<link rel="alternate" hreflang="x-default" href="https://machine-hub-hermes.github.io/devops-hub/outils/chmod/">
+<meta property="og:locale:alternate" content="fr_FR">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"chmod calculator: octal, rwx and symbolic permissions","description":"Tick the boxes or type 755 or rwxr-xr-x: the calculator converts between notations, explains each right in plain English and gives you the chmod command to copy. Free, runs in your browser.","url":"https://machine-hub-hermes.github.io/devops-hub/en/tools/chmod/","inLanguage":"en","applicationCategory":"DeveloperApplication","operatingSystem":"Any (web browser)","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://machine-hub-hermes.github.io/devops-hub/en/"},{"@type":"ListItem","position":2,"name":"chmod calculator: octal, rwx and symbolic permissions","item":"https://machine-hub-hermes.github.io/devops-hub/en/tools/chmod/"}]}</script>
+<link rel="stylesheet" href="../../../assets/style.css">
+<meta property="og:title" content="chmod calculator: octal, rwx and symbolic permissions | Linux &amp; DevOps Hub">
+<meta property="og:description" content="Tick the boxes or type 755 or rwxr-xr-x: the calculator converts between notations, explains each right in plain English and gives you the chmod command to copy. Free, runs in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://machine-hub-hermes.github.io/devops-hub/en/tools/chmod/">
+<meta property="og:locale" content="en_US">
+</head>
+<body>
+<header class="site"><div><a class="nom" href="../../../en/">Linux &amp; DevOps Hub</a><nav><a href="../../../en/#tools">Tools</a> <a href="../../../en/#audit">Free audit</a> <a href="../../../en/about/">About</a> <a class="langue" href="../../../outils/chmod/" hreflang="fr" lang="fr">Français</a></nav></div></header>
+<main>
+<h1>chmod calculator: octal, rwx and symbolic permissions</h1>
+<p class="chapo">Tick the boxes or type 755 or rwxr-xr-x: the calculator converts between notations, explains each right in plain English and gives you the chmod command to copy. Free, runs in your browser.</p>
+<section class="outil" aria-label="Tool"><div id="outil" data-slug="chmod"><noscript>This tool needs JavaScript to run in your browser.</noscript></div></section>
+<script src="../../../assets/chmod.js" defer></script>
+<article class="texte">
+<h2>Reading a line of ls -l</h2>
+<p>Every file and folder on a Linux system has an owner, a group and a set of permissions. <code>ls -l</code> shows them at the start of each line:</p>
+<pre><code>-rwxr-x--- 1 alice www-data 1204 Dec 29 10:12 deploy.sh</code></pre>
+<p>The first character is the type: <code>-</code> for a regular file, <code>d</code> for a directory, <code>l</code> for a symbolic link. The next nine characters are three blocks of three: what the <strong>owner</strong> (here <code>alice</code>) can do, what members of the <strong>group</strong> (<code>www-data</code>) can do, and what <strong>everyone else</strong> can do. In each block, <code>r</code> means read, <code>w</code> means write and <code>x</code> means execute; a dash means the right is missing. So <code>rwxr-x---</code> reads as: the owner can read, change and run the script, the group can read and run it, and other users can't touch it at all.</p>
+<p>The calculator above works in both directions. Tick the boxes, or type <code>750</code> or <code>rwxr-x---</code>, and it shows the other notations, a plain-English description and the <code>chmod</code> command to copy.</p>
+<h2>r, w, x and the numbers 4, 2, 1</h2>
+<div class="tableau"><table><thead><tr><th>Letter</th><th>On a file</th><th>On a folder</th><th>Value</th></tr></thead><tbody><tr><td><code>r</code></td><td>read the content</td><td>list the names inside (<code>ls</code>)</td><td>4</td></tr><tr><td><code>w</code></td><td>change the content</td><td>create, delete and rename entries</td><td>2</td></tr><tr><td><code>x</code></td><td>run it as a program</td><td>enter it and reach what is inside (<code>cd</code>)</td><td>1</td></tr></tbody></table></div>
+<p>Each block of three is the sum of its values: <code>rwx</code> = 4+2+1 = 7, <code>rw-</code> = 6, <code>r-x</code> = 5, <code>r--</code> = 4, <code>---</code> = 0. Three blocks give three digits, which is the <strong>octal</strong> notation: <code>rwxr-x---</code> is <code>750</code>.</p>
+<p>The folder column matters more than people expect. Without <code>x</code> on a folder, you can't open any file inside it, even a file whose own permissions allow it. And deleting a file depends on the <code>w</code> of the <strong>folder</strong> that contains it, not on the file's own permissions.</p>
+<h2>The modes you will actually use</h2>
+<ul><li><strong>644</strong> (<code>rw-r--r--</code>): regular files. You edit them, everyone can read them. Most config files in <code>/etc</code>, web pages, documents.</li><li><strong>600</strong> (<code>rw-------</code>): private files. SSH private keys, <code>.env</code> files, anything with a password or token in it.</li><li><strong>755</strong> (<code>rwxr-xr-x</code>): programs, scripts and ordinary folders. You can change them; everyone can run or enter them.</li><li><strong>700</strong> (<code>rwx------</code>): private folders and scripts, such as <code>~/.ssh</code> or a folder of backup keys.</li><li><strong>750</strong> and <strong>640</strong>: the same idea with the group allowed in, and everyone else locked out. Useful when a service (for example <code>www-data</code>) should read files that belong to you.</li><li><strong>775</strong> and <strong>664</strong>: a team folder where everyone in the group can write. Add the setgid bit (<code>2775</code>) so new files keep the folder's group.</li></ul>
+<h2>Symbolic notation</h2>
+<p>Octal sets every right at once. The symbolic form changes only what you name, which makes it safer for quick fixes:</p>
+<pre><code># Make a script executable for its owner
+chmod u+x backup.sh
+
+# Remove write access for the group
+chmod g-w shared.conf
+
+# Set exact rights: owner read/write, group read, others nothing
+chmod u=rw,g=r,o= app.env
+
+# Read access for everyone (a = all)
+chmod a+r notes.txt</code></pre>
+<p><code>u</code> is the owner (user), <code>g</code> the group, <code>o</code> others and <code>a</code> all three. <code>+</code> adds, <code>-</code> removes and <code>=</code> sets exactly. The tool shows both forms, for example <code>chmod 755 file</code> and <code>chmod u=rwx,g=rx,o=rx file</code>, which do the same thing.</p>
+<h2>Applying a mode to a whole folder (-R)</h2>
+<p><code>chmod -R</code> applies the change to the folder and to everything inside it. This is where most permission accidents happen. <code>chmod -R 755 site/</code> makes every single file executable, and <code>chmod -R 644 site/</code> removes <code>x</code> from the subfolders, so nobody can enter them any more.</p>
+<p>Two safe ways to fix a whole tree:</p>
+<pre><code># Capital X: x for folders (and files that were already executable) only
+chmod -R u=rwX,go=rX site/
+
+# Or treat folders and files separately
+find site/ -type d -exec chmod 755 {} +
+find site/ -type f -exec chmod 644 {} +</code></pre>
+<h2>Owners and groups: chown and chgrp</h2>
+<p>Permissions only make sense together with the owner and group they apply to. <code>chown</code> changes both: <code>sudo chown alice:www-data file</code> sets the owner to <code>alice</code> and the group to <code>www-data</code>. <code>chgrp www-data file</code> changes only the group. Only root can give a file to another user, so <code>chown</code> almost always needs <code>sudo</code>. Without it, <code>chgrp</code> only works on your own files and only towards a group you belong to.</p>
+<p>A clean setup for a website you edit and a web server that only reads it:</p>
+<pre><code>sudo chown -R alice:www-data /var/www/site
+sudo chmod -R u=rwX,g=rX,o= /var/www/site</code></pre>
+<p>If the application must write somewhere (uploads, cache), give write access to that one folder rather than to the whole site.</p>
+<h2>Special bits: setuid, setgid, sticky</h2>
+<p>A fourth, leading digit holds three special bits. You will rarely set them yourself, but you will see them:</p>
+<ul><li><strong>setuid (4000)</strong>: the program runs with the rights of its owner. <code>/usr/bin/passwd</code> is setuid root so that ordinary users can change their own password. It shows as <code>s</code> in the owner block: <code>rwsr-xr-x</code>.</li><li><strong>setgid (2000)</strong>: on a program, it runs with the rights of its group. On a folder, new files inherit the folder's group, which is what you want for a shared team folder.</li><li><strong>sticky (1000)</strong>: on a folder that everyone can write to, users can only delete their own files. <code>/tmp</code> is <code>1777</code>, shown as <code>rwxrwxrwt</code>.</li></ul>
+<p>A capital <code>S</code> or <code>T</code> means the special bit is set but the matching <code>x</code> is not, which is usually a mistake.</p>
+<h2>Common mistakes</h2>
+<ol><li><strong>chmod 777 "to make it work".</strong> It gives every user and every process on the machine the right to change the file, including a compromised web application. The real fix is almost always the owner or group: find out which user needs access (<code>ps aux</code> shows which user a service runs as) and use <code>chown</code> with <code>750</code>/<code>640</code>.</li><li><strong>chmod -R with a number.</strong> See above: use <code>X</code> or <code>find</code>.</li><li><strong>An SSH key that is too open.</strong> If the group or others can read your private key, OpenSSH prints <code>UNPROTECTED PRIVATE KEY FILE!</code>, ignores the key and the login fails. Run <code>chmod 600 ~/.ssh/id_ed25519</code> and <code>chmod 700 ~/.ssh</code>. On the server, <code>~/.ssh/authorized_keys</code> must not be writable by anyone but you either (<code>600</code> is fine).</li><li><strong>Forgetting the folder.</strong> A file in <code>644</code> is still unreadable if one of the folders above it lacks <code>x</code> for that user. <code>namei -l /var/www/site/index.html</code> shows the permissions of every folder along the path.</li></ol>
+<h2>Questions</h2>
+<p><strong>Why do I get "Permission denied" when I run my script?</strong> It lacks the execute right. Run <code>chmod u+x script.sh</code>, then <code>./script.sh</code>. You can also run it without that right using <code>bash script.sh</code>. If it sits on a partition mounted with <code>noexec</code>, <code>x</code> is not enough.</p>
+<p><strong>How do I see the octal mode of a file?</strong> <code>stat -c &#x27;%a %A %n&#x27; file</code> prints it as <code>644 -rw-r--r-- file</code>. The tool adds this command so you can check the result.</p>
+<p><strong>Do I need sudo?</strong> Only for files you don't own. You can always change the permissions of your own files; changing the owner always requires root.</p>
+</article>
+<aside class="produit-lie"><strong>Free download (in French):</strong> <a href="https://hermesjourney682.gumroad.com/l/zyaibd" rel="noopener" hreflang="fr">Linux survival kit (scripts and cheat sheet)</a>. A setup script for the essential packages and a short security cheat sheet, free to download.</aside>
+<nav class="voisins" aria-label="Related tools"><h2>Related tools</h2><ul><li><a href="../ssh-config/">SSH config file generator (~/.ssh/config)</a></li><li><a href="../systemd/">systemd service and timer generator</a></li><li><a href="../cron/">Cron expression explainer and generator</a></li></ul></nav>
+</main>
+<footer>Linux &amp; DevOps Hub: free tools for small Linux servers. Written with help from an AI and reviewed (see <a href="../../../en/about/">About</a>).</footer>
+</body>
+</html>

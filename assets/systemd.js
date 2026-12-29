@@ -1,15 +1,112 @@
 // systemd.js : outil « générateur de service et de timer systemd » (formulaire, fichiers .service et .timer, commandes).
-// Tourne entièrement dans le navigateur. Inséré par construire.py dans la page outils/systemd/ (élément #outil).
-// Test avec Node (si installé) : node /home/machine/projet/outils/site/tester_outils.js
+// Tourne entièrement dans le navigateur. Inséré par construire.py dans les pages outils/systemd/ (fr) et en/tools/systemd/ (en).
+// Langue : celle de la page (<html lang="en"> = anglais, sinon français). Une seule logique ; seuls les textes changent (TXT.fr / TXT.en).
+// Test avec Node : node /home/machine/projet/outils/site/tester_outils.js (fr) et node /home/machine/projet/outils/site/tester_en.js (en)
 (function () {
   "use strict";
 
-  var JOURS = [["Mon", "lundi"], ["Tue", "mardi"], ["Wed", "mercredi"], ["Thu", "jeudi"], ["Fri", "vendredi"], ["Sat", "samedi"], ["Sun", "dimanche"]];
+  var JOURS = [["Mon", "lundi", "Monday"], ["Tue", "mardi", "Tuesday"], ["Wed", "mercredi", "Wednesday"], ["Thu", "jeudi", "Thursday"],
+    ["Fri", "vendredi", "Friday"], ["Sat", "samedi", "Saturday"], ["Sun", "dimanche", "Sunday"]];
 
-  function defauts() {
+  var TXT = {
+    fr: {
+      defauts: { nom: "mon-script", description: "Mon script", commande: "/opt/mon-script/run.sh", utilisateur: "machine", dossier: "/opt/mon-script" },
+      jour: function (j) { return j[1]; },
+      eNom: "Le nom du service doit contenir seulement des lettres minuscules, des chiffres, des tirets et des tirets bas (exemple : mon-script).",
+      eDescription: "La description doit tenir sur une ligne et ne pas être vide.",
+      eCommande: "La commande (ExecStart) doit tenir sur une ligne et ne pas être vide.",
+      eAbsolu: "La commande doit commencer par un chemin absolu (par exemple /opt/mon-script/run.sh) : systemd ne cherche pas dans votre PATH.",
+      eUtilisateur: "Nom d'utilisateur invalide : lettres minuscules, chiffres, tirets et tirets bas seulement.",
+      eDossier: "Le dossier de travail doit être un chemin absolu (il commence par /).",
+      eOneshot: "Restart=always n'est pas autorisé avec Type=oneshot : choisissez « en cas d'échec » ou « jamais ».",
+      eEnv: function (n) { return "Variable d'environnement ligne " + n + " : le format attendu est NOM=valeur."; },
+      ePlanif: "Planification invalide : vérifiez l'heure (HH:MM), le nombre de minutes (1 à 59), le jour du mois (1 à 28) ou la valeur personnalisée.",
+      eDelai: "Délai aléatoire invalide : écrivez par exemple 5min ou 30s.",
+      avRoot: "Sans ligne User= (ou avec root), le service s'exécute en administrateur : préférez un utilisateur dédié aux droits limités.",
+      avSimple: "Avec un timer, Type=oneshot convient mieux à un script qui se termine : systemd attend la fin avant de relancer.",
+      avOneshot: "Un service Type=oneshot sans timer s'exécute une fois au démarrage puis s'arrête : c'est voulu ?",
+      descTimer: "Minuteur : ",
+      c1: "# 1. Créer le ou les fichiers (collez le contenu affiché ci-dessus)",
+      c2: "# 2. Faire relire les fichiers par systemd, puis activer",
+      c3: "# 3. Vérifier",
+      copier: "Copier", copie: " Copié.", copieKo: " Copie impossible : sélectionnez le texte à la main.",
+      copieAbs: " Copie automatique indisponible : sélectionnez le texte à la main.",
+      titre: "Générer un service systemd (et son timer)",
+      lNom: "Nom du service (sans espace)", aNom: "Les fichiers s'appelleront nom.service et nom.timer.",
+      lDescription: "Description",
+      lCommande: "Commande à lancer (chemin absolu)", aCommande: "Exemple : /opt/mon-script/run.sh ou /usr/bin/python3 /opt/app/main.py",
+      lUtilisateur: "Utilisateur qui lance le service (laisser vide = root)",
+      lDossier: "Dossier de travail (facultatif)",
+      lType: "Type de service",
+      types: [["simple", "simple : un programme qui reste en marche"], ["oneshot", "oneshot : un script qui s'exécute puis se termine"]],
+      lRedemarrage: "Redémarrage automatique",
+      redemarrages: [["no", "jamais"], ["on-failure", "en cas d'échec (recommandé)"], ["always", "toujours"]],
+      lReseau: "Attendre que le réseau soit disponible avant de démarrer",
+      lEnv: "Variables d'environnement (une par ligne, NOM=valeur, facultatif)",
+      lTimer: "Planifier avec un timer (remplace une ligne cron)",
+      lFrequence: "Fréquence",
+      frequences: [["quotidien", "tous les jours à une heure précise"], ["minutes", "toutes les N minutes"],
+        ["hebdo", "une fois par semaine"], ["mensuel", "une fois par mois"], ["perso", "valeur OnCalendar personnalisée"]],
+      lHeure: "Heure (HH:MM)", lMinutes: "Toutes les (minutes, de 1 à 59)", lJour: "Jour de la semaine",
+      lJourMois: "Jour du mois (de 1 à 28)", lPerso: "OnCalendar personnalisé", aPerso: "Exemple : Mon..Fri *-*-* 09:00:00",
+      lPersistent: "Rattraper un lancement manqué si la machine était éteinte (Persistent=true)",
+      lAlea: "Délai aléatoire maximal (facultatif)", aAlea: "Exemple : 5min. Évite que plusieurs minuteurs partent à la même seconde.",
+      noteFin: "Les fichiers vont dans /etc/systemd/system. Testez d'abord la commande à la main avec l'utilisateur choisi. Après chaque modification d'un fichier, relancez sudo systemctl daemon-reload.",
+      hCommandes: "Commandes à lancer"
+    },
+    en: {
+      defauts: { nom: "my-script", description: "My script", commande: "/opt/my-script/run.sh", utilisateur: "app", dossier: "/opt/my-script" },
+      jour: function (j) { return j[2]; },
+      eNom: "The service name can only contain lowercase letters, digits, hyphens and underscores (example: my-script).",
+      eDescription: "The description must fit on one line and can't be empty.",
+      eCommande: "The command (ExecStart) must fit on one line and can't be empty.",
+      eAbsolu: "The command must start with an absolute path (for example /opt/my-script/run.sh): systemd doesn't search your PATH.",
+      eUtilisateur: "Invalid user name: lowercase letters, digits, hyphens and underscores only.",
+      eDossier: "The working directory must be an absolute path (starting with /).",
+      eOneshot: "Restart=always isn't allowed with Type=oneshot: choose \"on failure\" or \"never\".",
+      eEnv: function (n) { return "Environment variable on line " + n + ": the expected format is NAME=value."; },
+      ePlanif: "Invalid schedule: check the time (HH:MM), the number of minutes (1 to 59), the day of the month (1 to 28) or the custom value.",
+      eDelai: "Invalid random delay: write something like 5min or 30s.",
+      avRoot: "Without a User= line (or with root), the service runs as the administrator: a dedicated user with limited rights is safer.",
+      avSimple: "With a timer, Type=oneshot suits a script that finishes: systemd waits for it to end before the next run.",
+      avOneshot: "A Type=oneshot service without a timer runs once at boot and then stops: is that what you want?",
+      descTimer: "Timer: ",
+      c1: "# 1. Create the file(s) (paste the content shown above)",
+      c2: "# 2. Make systemd reload its files, then enable",
+      c3: "# 3. Check",
+      copier: "Copy", copie: " Copied.", copieKo: " Couldn't copy: select the text by hand.",
+      copieAbs: " Clipboard not available: select the text by hand.",
+      titre: "Generate a systemd service (and its timer)",
+      lNom: "Service name (no spaces)", aNom: "The files will be called name.service and name.timer.",
+      lDescription: "Description",
+      lCommande: "Command to run (absolute path)", aCommande: "Example: /opt/my-script/run.sh or /usr/bin/python3 /opt/app/main.py",
+      lUtilisateur: "User that runs the service (leave empty = root)",
+      lDossier: "Working directory (optional)",
+      lType: "Service type",
+      types: [["simple", "simple: a program that keeps running"], ["oneshot", "oneshot: a script that runs and then exits"]],
+      lRedemarrage: "Automatic restart",
+      redemarrages: [["no", "never"], ["on-failure", "on failure (recommended)"], ["always", "always"]],
+      lReseau: "Wait until the network is up before starting",
+      lEnv: "Environment variables (one per line, NAME=value, optional)",
+      lTimer: "Schedule it with a timer (replaces a cron line)",
+      lFrequence: "Frequency",
+      frequences: [["quotidien", "every day at a set time"], ["minutes", "every N minutes"],
+        ["hebdo", "once a week"], ["mensuel", "once a month"], ["perso", "custom OnCalendar value"]],
+      lHeure: "Time (HH:MM, 24-hour)", lMinutes: "Every (minutes, 1 to 59)", lJour: "Day of the week",
+      lJourMois: "Day of the month (1 to 28)", lPerso: "Custom OnCalendar", aPerso: "Example: Mon..Fri *-*-* 09:00:00",
+      lPersistent: "Catch up on a missed run if the machine was off (Persistent=true)",
+      lAlea: "Maximum random delay (optional)", aAlea: "Example: 5min. Stops several timers from firing at the same second.",
+      noteFin: "The files go in /etc/systemd/system. Test the command by hand as the chosen user first. After every change to a file, run sudo systemctl daemon-reload again.",
+      hCommandes: "Commands to run"
+    }
+  };
+  function tx(langue) { return TXT[langue === "en" ? "en" : "fr"]; }
+
+  function defauts(langue) {
+    var D = tx(langue).defauts;
     return {
-      nom: "mon-script", description: "Mon script", commande: "/opt/mon-script/run.sh", utilisateur: "machine",
-      dossier: "/opt/mon-script", type: "simple", redemarrage: "on-failure", reseau: true, environnement: "",
+      nom: D.nom, description: D.description, commande: D.commande, utilisateur: D.utilisateur,
+      dossier: D.dossier, type: "simple", redemarrage: "on-failure", reseau: true, environnement: "",
       timer: false, frequence: "quotidien", heure: "03:00", minutes: 15, jour: "Mon", jourMois: 1, calendrier: "",
       persistent: true, delaiAleatoire: ""
     };
@@ -48,57 +145,59 @@
     return c !== "" ? c : null;
   }
 
-  function valider(o) {
+  function valider(o, langue) {
+    var T = tx(langue);
     var e = [];
     if (!/^[a-z0-9][a-z0-9_-]{0,60}$/.test(String(o.nom))) {
-      e.push("Le nom du service doit contenir seulement des lettres minuscules, des chiffres, des tirets et des tirets bas (exemple : mon-script).");
+      e.push(T.eNom);
     }
     if (String(o.description).trim() === "" || /[\r\n]/.test(String(o.description))) {
-      e.push("La description doit tenir sur une ligne et ne pas être vide.");
+      e.push(T.eDescription);
     }
     var c = String(o.commande).trim();
     if (c === "" || /[\r\n]/.test(c)) {
-      e.push("La commande (ExecStart) doit tenir sur une ligne et ne pas être vide.");
+      e.push(T.eCommande);
     } else if (c.charAt(0) !== "/") {
-      e.push("La commande doit commencer par un chemin absolu (par exemple /opt/mon-script/run.sh) : systemd ne cherche pas dans votre PATH.");
+      e.push(T.eAbsolu);
     }
     if (String(o.utilisateur).trim() !== "" && !/^[a-z_][a-z0-9_-]*\$?$/.test(String(o.utilisateur).trim())) {
-      e.push("Nom d'utilisateur invalide : lettres minuscules, chiffres, tirets et tirets bas seulement.");
+      e.push(T.eUtilisateur);
     }
     if (String(o.dossier).trim() !== "" && String(o.dossier).trim().charAt(0) !== "/") {
-      e.push("Le dossier de travail doit être un chemin absolu (il commence par /).");
+      e.push(T.eDossier);
     }
     if (o.type === "oneshot" && o.redemarrage === "always") {
-      e.push("Restart=always n'est pas autorisé avec Type=oneshot : choisissez « en cas d'échec » ou « jamais ».");
+      e.push(T.eOneshot);
     }
     String(o.environnement || "").split("\n").forEach(function (l, i) {
       var t = l.trim();
       if (t !== "" && !/^[A-Za-z_][A-Za-z0-9_]*=/.test(t)) {
-        e.push("Variable d'environnement ligne " + (i + 1) + " : le format attendu est NOM=valeur.");
+        e.push(T.eEnv(i + 1));
       }
     });
     if (o.timer) {
       if (calendrier(o) === null) {
-        e.push("Planification invalide : vérifiez l'heure (HH:MM), le nombre de minutes (1 à 59), le jour du mois (1 à 28) ou la valeur personnalisée.");
+        e.push(T.ePlanif);
       }
       var d = String(o.delaiAleatoire || "").trim();
       if (d !== "" && !/^\d+(s|sec|min|m|h|d)?$/.test(d)) {
-        e.push("Délai aléatoire invalide : écrivez par exemple 5min ou 30s.");
+        e.push(T.eDelai);
       }
     }
     return e;
   }
 
-  function avertissements(o) {
+  function avertissements(o, langue) {
+    var T = tx(langue);
     var a = [];
     if (String(o.utilisateur).trim() === "" || String(o.utilisateur).trim() === "root") {
-      a.push("Sans ligne User= (ou avec root), le service s'exécute en administrateur : préférez un utilisateur dédié aux droits limités.");
+      a.push(T.avRoot);
     }
     if (o.timer && o.type === "simple") {
-      a.push("Avec un timer, Type=oneshot convient mieux à un script qui se termine : systemd attend la fin avant de relancer.");
+      a.push(T.avSimple);
     }
     if (!o.timer && o.type === "oneshot") {
-      a.push("Un service Type=oneshot sans timer s'exécute une fois au démarrage puis s'arrête : c'est voulu ?");
+      a.push(T.avOneshot);
     }
     return a;
   }
@@ -128,8 +227,8 @@
     return l.join("\n") + "\n";
   }
 
-  function genererTimer(o) {
-    var l = ["[Unit]", "Description=Minuteur : " + String(o.description).trim(), "", "[Timer]", "OnCalendar=" + calendrier(o)];
+  function genererTimer(o, langue) {
+    var l = ["[Unit]", "Description=" + tx(langue).descTimer + String(o.description).trim(), "", "[Timer]", "OnCalendar=" + calendrier(o)];
     if (o.persistent) { l.push("Persistent=true"); }
     if (String(o.delaiAleatoire || "").trim() !== "") { l.push("RandomizedDelaySec=" + String(o.delaiAleatoire).trim()); }
     l.push("");
@@ -138,17 +237,17 @@
     return l.join("\n") + "\n";
   }
 
-  function commandes(o) {
+  function commandes(o, langue) {
+    var T = tx(langue);
     var n = o.nom;
-    var l = ["# 1. Créer le ou les fichiers (collez le contenu affiché ci-dessus)",
-             "sudo nano /etc/systemd/system/" + n + ".service"];
+    var l = [T.c1, "sudo nano /etc/systemd/system/" + n + ".service"];
     if (o.timer) { l.push("sudo nano /etc/systemd/system/" + n + ".timer"); }
     l.push("");
-    l.push("# 2. Faire relire les fichiers par systemd, puis activer");
+    l.push(T.c2);
     l.push("sudo systemctl daemon-reload");
     l.push("sudo systemctl enable --now " + n + (o.timer ? ".timer" : ".service"));
     l.push("");
-    l.push("# 3. Vérifier");
+    l.push(T.c3);
     if (o.timer) {
       l.push("systemctl list-timers");
       l.push("sudo systemctl start " + n + ".service");
@@ -160,6 +259,11 @@
 
   // ---------- interface ----------
 
+  function languePage() {
+    var l = (typeof document !== "undefined" && document.documentElement && document.documentElement.lang) || "";
+    return /^en/i.test(l) ? "en" : "fr";
+  }
+
   function el(tag, classe, texte) {
     var e = document.createElement(tag);
     if (classe) { e.className = classe; }
@@ -167,18 +271,18 @@
     return e;
   }
 
-  function boutonCopier(getTexte) {
+  function boutonCopier(getTexte, T) {
     var span = el("span", null, "");
-    var b = el("button", null, "Copier");
+    var b = el("button", null, T.copier);
     b.type = "button";
     var etat = el("span", "note", "");
     b.addEventListener("click", function () {
       var t = getTexte();
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(t).then(function () { etat.textContent = " Copié."; },
-          function () { etat.textContent = " Copie impossible : sélectionnez le texte à la main."; });
+        navigator.clipboard.writeText(t).then(function () { etat.textContent = T.copie; },
+          function () { etat.textContent = T.copieKo; });
       } else {
-        etat.textContent = " Copie automatique indisponible : sélectionnez le texte à la main.";
+        etat.textContent = T.copieAbs;
       }
     });
     span.appendChild(b);
@@ -187,10 +291,12 @@
   }
 
   function construireInterface(racine) {
+    var langue = languePage();
+    var T = tx(langue);
     racine.textContent = "";
     var champs = {};
     var bloc = el("div", "outil-bloc");
-    bloc.appendChild(el("h2", null, "Générer un service systemd (et son timer)"));
+    bloc.appendChild(el("h2", null, T.titre));
 
     function ajouterTexte(cle, libelle, valeur, aide) {
       var d = el("div", "ligne");
@@ -242,17 +348,17 @@
       return d;
     }
 
-    var d0 = defauts();
-    ajouterTexte("nom", "Nom du service (sans espace)", d0.nom, "Les fichiers s'appelleront nom.service et nom.timer.");
-    ajouterTexte("description", "Description", d0.description);
-    ajouterTexte("commande", "Commande à lancer (chemin absolu)", d0.commande, "Exemple : /opt/mon-script/run.sh ou /usr/bin/python3 /opt/app/main.py");
-    ajouterTexte("utilisateur", "Utilisateur qui lance le service (laisser vide = root)", d0.utilisateur);
-    ajouterTexte("dossier", "Dossier de travail (facultatif)", d0.dossier);
-    ajouterChoix("type", "Type de service", [["simple", "simple : un programme qui reste en marche"], ["oneshot", "oneshot : un script qui s'exécute puis se termine"]], d0.type);
-    ajouterChoix("redemarrage", "Redémarrage automatique", [["no", "jamais"], ["on-failure", "en cas d'échec (recommandé)"], ["always", "toujours"]], d0.redemarrage);
-    ajouterCase("reseau", "Attendre que le réseau soit disponible avant de démarrer", d0.reseau);
+    var d0 = defauts(langue);
+    ajouterTexte("nom", T.lNom, d0.nom, T.aNom);
+    ajouterTexte("description", T.lDescription, d0.description);
+    ajouterTexte("commande", T.lCommande, d0.commande, T.aCommande);
+    ajouterTexte("utilisateur", T.lUtilisateur, d0.utilisateur);
+    ajouterTexte("dossier", T.lDossier, d0.dossier);
+    ajouterChoix("type", T.lType, T.types, d0.type);
+    ajouterChoix("redemarrage", T.lRedemarrage, T.redemarrages, d0.redemarrage);
+    ajouterCase("reseau", T.lReseau, d0.reseau);
     var dEnv = el("div", "ligne");
-    var labEnv = el("label", null, "Variables d'environnement (une par ligne, NOM=valeur, facultatif)");
+    var labEnv = el("label", null, T.lEnv);
     labEnv.setAttribute("for", "sd-environnement");
     var zoneEnv = document.createElement("textarea");
     zoneEnv.id = "sd-environnement"; zoneEnv.rows = 3; zoneEnv.style.width = "100%"; zoneEnv.spellcheck = false;
@@ -262,26 +368,25 @@
     champs.environnement = zoneEnv;
     zoneEnv.addEventListener("input", rafraichir);
 
-    ajouterCase("timer", "Planifier avec un timer (remplace une ligne cron)", d0.timer);
-    var dFreq = ajouterChoix("frequence", "Fréquence", [["quotidien", "tous les jours à une heure précise"], ["minutes", "toutes les N minutes"],
-      ["hebdo", "une fois par semaine"], ["mensuel", "une fois par mois"], ["perso", "valeur OnCalendar personnalisée"]], d0.frequence);
-    var dHeure = ajouterTexte("heure", "Heure (HH:MM)", d0.heure);
-    var dMin = ajouterTexte("minutes", "Toutes les (minutes, de 1 à 59)", String(d0.minutes));
-    var dJour = ajouterChoix("jour", "Jour de la semaine", JOURS, d0.jour);
-    var dJm = ajouterTexte("jourMois", "Jour du mois (de 1 à 28)", String(d0.jourMois));
-    var dPerso = ajouterTexte("calendrier", "OnCalendar personnalisé", "", "Exemple : Mon..Fri *-*-* 09:00:00");
-    var dPers = ajouterCase("persistent", "Rattraper un lancement manqué si la machine était éteinte (Persistent=true)", d0.persistent);
-    var dAlea = ajouterTexte("delaiAleatoire", "Délai aléatoire maximal (facultatif)", "", "Exemple : 5min. Évite que plusieurs minuteurs partent à la même seconde.");
+    ajouterCase("timer", T.lTimer, d0.timer);
+    var dFreq = ajouterChoix("frequence", T.lFrequence, T.frequences, d0.frequence);
+    var dHeure = ajouterTexte("heure", T.lHeure, d0.heure);
+    var dMin = ajouterTexte("minutes", T.lMinutes, String(d0.minutes));
+    var dJour = ajouterChoix("jour", T.lJour, JOURS.map(function (j) { return [j[0], T.jour(j)]; }), d0.jour);
+    var dJm = ajouterTexte("jourMois", T.lJourMois, String(d0.jourMois));
+    var dPerso = ajouterTexte("calendrier", T.lPerso, "", T.aPerso);
+    var dPers = ajouterCase("persistent", T.lPersistent, d0.persistent);
+    var dAlea = ajouterTexte("delaiAleatoire", T.lAlea, "", T.aAlea);
 
     var erreurs = el("div", "resultat erreur");
     var sortie = el("div", null);
     bloc.appendChild(erreurs);
     bloc.appendChild(sortie);
-    bloc.appendChild(el("p", "note", "Les fichiers vont dans /etc/systemd/system. Testez d'abord la commande à la main avec l'utilisateur choisi. Après chaque modification d'un fichier, relancez sudo systemctl daemon-reload."));
+    bloc.appendChild(el("p", "note", T.noteFin));
     racine.appendChild(bloc);
 
     function lire() {
-      var o = defauts();
+      var o = defauts(langue);
       o.nom = champs.nom.value.trim();
       o.description = champs.description.value;
       o.commande = champs.commande.value;
@@ -323,12 +428,12 @@
       pre.appendChild(code);
       sortie.appendChild(h);
       sortie.appendChild(pre);
-      sortie.appendChild(boutonCopier(function () { return texte; }));
+      sortie.appendChild(boutonCopier(function () { return texte; }, T));
     }
 
     function rafraichir() {
       var o = lire();
-      var e = valider(o);
+      var e = valider(o, langue);
       erreurs.textContent = "";
       sortie.textContent = "";
       if (e.length) {
@@ -338,9 +443,9 @@
       }
       erreurs.style.display = "none";
       afficherFichier("/etc/systemd/system/" + o.nom + ".service", genererService(o));
-      if (o.timer) { afficherFichier("/etc/systemd/system/" + o.nom + ".timer", genererTimer(o)); }
-      afficherFichier("Commandes à lancer", commandes(o));
-      var a = avertissements(o);
+      if (o.timer) { afficherFichier("/etc/systemd/system/" + o.nom + ".timer", genererTimer(o, langue)); }
+      afficherFichier(T.hCommandes, commandes(o, langue));
+      var a = avertissements(o, langue);
       if (a.length) {
         var ul = el("ul", "note");
         a.forEach(function (m) { ul.appendChild(el("li", null, m)); });
@@ -360,8 +465,9 @@
 
   if (typeof module !== "undefined" && module.exports) {
     module.exports = {
+      TXT: TXT, JOURS: JOURS,
       defauts: defauts, calendrier: calendrier, valider: valider, avertissements: avertissements,
-      genererService: genererService, genererTimer: genererTimer, commandes: commandes
+      genererService: genererService, genererTimer: genererTimer, commandes: commandes, construireInterface: construireInterface
     };
   }
   if (typeof document !== "undefined") {

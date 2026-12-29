@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>restic automatic backup generator | Linux &amp; DevOps Hub</title>
+<meta name="description" content="Enter your folders and where the repository goes: the tool writes the restic backup script, the systemd service and timer, the retention policy and the commands to test a restore. Free, runs in your browser.">
+<link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/en/tools/restic/">
+<link rel="alternate" hreflang="fr" href="https://machine-hub-hermes.github.io/devops-hub/outils/restic/">
+<link rel="alternate" hreflang="en" href="https://machine-hub-hermes.github.io/devops-hub/en/tools/restic/">
+<link rel="alternate" hreflang="x-default" href="https://machine-hub-hermes.github.io/devops-hub/outils/restic/">
+<meta property="og:locale:alternate" content="fr_FR">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"restic automatic backup generator","description":"Enter your folders and where the repository goes: the tool writes the restic backup script, the systemd service and timer, the retention policy and the commands to test a restore. Free, runs in your browser.","url":"https://machine-hub-hermes.github.io/devops-hub/en/tools/restic/","inLanguage":"en","applicationCategory":"DeveloperApplication","operatingSystem":"Any (web browser)","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://machine-hub-hermes.github.io/devops-hub/en/"},{"@type":"ListItem","position":2,"name":"restic automatic backup generator","item":"https://machine-hub-hermes.github.io/devops-hub/en/tools/restic/"}]}</script>
+<link rel="stylesheet" href="../../../assets/style.css">
+<meta property="og:title" content="restic automatic backup generator | Linux &amp; DevOps Hub">
+<meta property="og:description" content="Enter your folders and where the repository goes: the tool writes the restic backup script, the systemd service and timer, the retention policy and the commands to test a restore. Free, runs in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://machine-hub-hermes.github.io/devops-hub/en/tools/restic/">
+<meta property="og:locale" content="en_US">
+</head>
+<body>
+<header class="site"><div><a class="nom" href="../../../en/">Linux &amp; DevOps Hub</a><nav><a href="../../../en/#tools">Tools</a> <a href="../../../en/#audit">Free audit</a> <a href="../../../en/about/">About</a> <a class="langue" href="../../../outils/restic/" hreflang="fr" lang="fr">Français</a></nav></div></header>
+<main>
+<h1>restic automatic backup generator</h1>
+<p class="chapo">Enter your folders and where the repository goes: the tool writes the restic backup script, the systemd service and timer, the retention policy and the commands to test a restore. Free, runs in your browser.</p>
+<section class="outil" aria-label="Tool"><div id="outil" data-slug="restic"><noscript>This tool needs JavaScript to run in your browser.</noscript></div></section>
+<script src="../../../assets/restic.js" defer></script>
+<article class="texte">
+<h2>Why restic</h2>
+<p>restic is a free, open-source backup program that fits a home server well. It <strong>encrypts</strong> everything before it is written, so a stolen backup disk or a hacked storage box reveals nothing. It <strong>deduplicates</strong>: a file that hasn't changed, or that exists twice, is stored once, so a daily backup of a 200 GB server usually adds only a few hundred megabytes. Since version 0.14 it also <strong>compresses</strong>. Each run creates a <strong>snapshot</strong>, a dated view of your folders that you can browse or restore from in one command.</p>
+<p>The generator above writes everything needed for a daily, automatic backup: the commands to create the repository, a backup script, a systemd service and timer, and the commands to test a restore.</p>
+<h2>The 3-2-1 rule</h2>
+<p>A backup only helps if it survives whatever destroyed the original. The usual rule of thumb is <strong>3</strong> copies of your data, on <strong>2</strong> different kinds of media, with <strong>1</strong> copy somewhere else. For a home server, a realistic version is: the live data, a restic repository on a separate USB disk or NAS, and a second repository off-site (a friend's machine over SFTP, or a cloud storage bucket that restic supports). A repository on the same disk as your data protects you from a mistaken <code>rm</code>, but not from a dead disk.</p>
+<h2>Create the repository</h2>
+<pre><code>sudo apt install restic
+sudo nano /root/.restic-password      # type the repository password, on a single line
+sudo chmod 600 /root/.restic-password
+sudo restic init --repo /mnt/backup/restic --password-file /root/.restic-password</code></pre>
+<p>The password file is read by every command, so backups can run unattended. Only root may read it (<code>600</code>). The password is also the encryption key: <strong>if you lose it, nobody can read the backups</strong>, not even restic's authors. Put a copy in your password manager now.</p>
+<p>The Debian and Ubuntu packages are not always the newest release, but anything from 0.14 on is fine for everything here (<code>restic version</code> tells you). Make sure the disk is mounted at the path you chose before <code>init</code>, otherwise the repository ends up on your system disk.</p>
+<h2>The backup script, line by line</h2>
+<p>With the tool's defaults (plus two exclusions), <code>/usr/local/bin/restic-backup.sh</code> contains:</p>
+<pre><code>#!/bin/bash
+# restic backup, started every day by the systemd timer.
+set -euo pipefail
+export RESTIC_REPOSITORY=/mnt/backup/restic
+export RESTIC_PASSWORD_FILE=/root/.restic-password
+
+restic backup /etc /home --exclude-caches --exclude &#x27;*.tmp&#x27; --exclude &#x27;/home/*/.cache&#x27;
+restic forget --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune
+restic check</code></pre>
+<ul><li><code>set -euo pipefail</code> stops the script at the first error, so a failed backup isn't followed by a cleanup that hides it.</li><li>The two <code>export</code> lines tell every restic command where the repository and the password are.</li><li><code>restic backup</code> takes the folders to save. <code>/etc</code> (your configuration) and <code>/home</code> are a good start; add <code>/srv</code>, <code>/opt</code> or your Docker volumes (<code>/var/lib/docker/volumes</code>) if that is where your data lives. <code>--exclude-caches</code> skips folders that mark themselves as caches, and each <code>--exclude</code> skips a pattern.</li><li><code>restic forget ... --prune</code> applies the retention policy, explained below, and frees the space.</li><li><code>restic check</code> verifies the repository's structure after each run.</li></ul>
+<p>The tool refuses a repository inside one of the folders you back up, because each backup would then contain the previous ones.</p>
+<h2>How much history to keep</h2>
+<p><code>--keep-daily 7 --keep-weekly 4 --keep-monthly 6</code> keeps the last snapshot of each of the last 7 days, of each of the last 4 weeks and of each of the last 6 months: about 17 restore points covering half a year. Everything else is forgotten, and <code>--prune</code> deletes the data no remaining snapshot needs. Thanks to deduplication, those 17 snapshots take little more space than one. Set a number to 0 to skip that level; the tool requires at least one snapshot to be kept.</p>
+<h2>Run it every night with systemd</h2>
+<p>The service runs the script once (<code>Type=oneshot</code>), and the timer starts the service every day:</p>
+<pre><code># /etc/systemd/system/restic-backup.service
+[Unit]
+Description=restic backup
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/restic-backup.sh</code></pre>
+<pre><code># /etc/systemd/system/restic-backup.timer
+[Unit]
+Description=Timer: restic backup
+
+[Timer]
+OnCalendar=*-*-* 03:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target</code></pre>
+<p><code>Persistent=true</code> matters for a backup: if the machine was off at 03:00, the backup runs shortly after the next boot instead of being skipped. Then:</p>
+<pre><code>sudo chmod 750 /usr/local/bin/restic-backup.sh
+sudo systemctl daemon-reload
+sudo systemctl enable --now restic-backup.timer
+sudo systemctl start restic-backup.service      # first run now
+sudo journalctl -u restic-backup.service -e     # read what happened</code></pre>
+<p>The first run copies everything and takes a while; the next ones only send what changed. <code>systemctl list-timers</code> shows when the next run is due. The <a href="../systemd/" rel="noopener">systemd generator</a> explains these files in more detail.</p>
+<h2>Restore, and test the restore</h2>
+<p>A backup you have never restored is a guess. After the first run, restore the latest snapshot into a scratch folder and look at it:</p>
+<pre><code>sudo restic --repo /mnt/backup/restic --password-file /root/.restic-password snapshots
+sudo restic --repo /mnt/backup/restic --password-file /root/.restic-password restore latest --target /tmp/restore-test
+sudo ls /tmp/restore-test</code></pre>
+<p>Files come back under their full path: <code>/etc/nginx/nginx.conf</code> is restored as <code>/tmp/restore-test/etc/nginx/nginx.conf</code>. To restore just one folder, add <code>--include /etc/nginx</code>. To pick an older snapshot, use its ID from the <code>snapshots</code> list instead of <code>latest</code>. <code>restic mount /mnt/restic</code> lets you browse every snapshot as ordinary folders.</p>
+<p><code>restic check</code> verifies the repository's structure. Once a month, <code>restic check --read-data-subset=5%</code> also reads back a sample of the actual data, which catches a failing disk.</p>
+<h2>Common mistakes</h2>
+<p><strong>Losing the password.</strong> There is no recovery. Keep a copy away from the server.</p>
+<p><strong>Backing up a running database by copying its files.</strong> The copy can be inconsistent. Dump it first (<code>pg_dump</code>, <code>mysqldump</code>, or the application's own export) into a folder that restic backs up, or stop the service for the duration of the backup.</p>
+<p><strong>A backup disk that wasn't mounted.</strong> restic then fails because the repository is missing, which is good. Read the journal now and then, or add a notification when the service fails.</p>
+<p><strong>Only one copy, in the same place.</strong> A USB disk next to the server doesn't survive a fire, a theft or a power surge. Add a second, off-site repository when you can.</p>
+<h2>Questions</h2>
+<p><strong>Can I back up to another machine over SSH?</strong> Yes, with an SFTP repository: <code>--repo sftp:user@server:/backups/restic</code>. restic uses the system's <code>ssh</code> command, so the login must work without a password for the user running the backup (root, with the timer). Create a key for root, copy it with <code>ssh-copy-id</code>, put the port or key in <code>/root/.ssh/config</code> if needed, and run <code>sudo ssh user@server</code> once by hand to accept the server's host key.</p>
+<p><strong>How much space do I need?</strong> The first snapshot takes roughly the size of your data, a little less thanks to compression (photos and videos barely shrink). Later snapshots only add what changed. Plan for your data's size plus a margin for history, and check the real figure with <code>restic stats --mode raw-data</code>.</p>
+<p><strong>How do I know a backup is readable?</strong> Restore something. <code>restic check</code> proves the repository is consistent; only a restore proves you can get your files back.</p>
+</article>
+<aside class="produit-lie"><strong>Going further</strong> (this tool stays free): <a href="https://hermesjourney682.gumroad.com/l/srirzp" rel="noopener" hreflang="fr">Automation and backup pack for Linux servers</a>, a paid product on Gumroad. Automation and backup scripts for a Linux server, with Telegram notifications. <strong>Note: it is written in French.</strong></aside>
+<aside class="produit-lie"><strong>Check your server:</strong> the free <a href="../../../en/#audit">home server audit</a> checks this setting and 24 others in about a minute, read-only, and gives you a score out of 100 (run it with <code>--lang en</code> for an English report).</aside>
+<nav class="voisins" aria-label="Related tools"><h2>Related tools</h2><ul><li><a href="../rsync/">rsync command builder, explained</a></li><li><a href="../systemd/">systemd service and timer generator</a></li><li><a href="../cron/">Cron expression explainer and generator</a></li></ul></nav>
+</main>
+<footer>Linux &amp; DevOps Hub: free tools for small Linux servers. Written with help from an AI and reviewed (see <a href="../../../en/about/">About</a>).</footer>
+</body>
+</html>

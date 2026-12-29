@@ -1,8 +1,75 @@
 // fail2ban.js : outil « générateur de jail.local » pour fail2ban (formulaire, fichier commenté, commandes).
-// Tourne entièrement dans le navigateur. Inséré par construire.py dans la page outils/fail2ban/ (élément #outil).
-// Test avec Node (si installé) : node /home/machine/projet/outils/site/tester_outils.js
+// Tourne entièrement dans le navigateur. Inséré par construire.py dans les pages outils/fail2ban/ (fr) et en/tools/fail2ban/ (en).
+// Langue : celle de la page (<html lang="en"> = anglais, sinon français). Une seule logique ; seuls les textes changent (TXT.fr / TXT.en).
+// Test avec Node : node /home/machine/projet/outils/site/tester_outils.js (fr) et node /home/machine/projet/outils/site/tester_en.js (en)
 (function () {
   "use strict";
+
+  var TXT = {
+    fr: {
+      eBantime: "Durée de bannissement invalide : écrivez par exemple 1h, 30m ou 1d (unités : s, m, h, d, w).",
+      eFindtime: "Fenêtre de détection invalide : écrivez par exemple 10m ou 1h.",
+      eMaxretry: "Le nombre d'essais doit être un entier entre 1 et 100.",
+      eAucuneIp: "Indiquez au moins une adresse à ne jamais bannir (127.0.0.1/8 au minimum).",
+      eIp: function (a) { return "Adresse invalide dans la liste à ignorer : « " + a + " »."; },
+      ePort: "Le port SSH doit être « ssh » ou un nombre entre 1 et 65535 (plusieurs ports séparés par des virgules).",
+      avLan: "Aucun réseau local dans la liste à ignorer : si vous faites des erreurs de mot de passe depuis chez vous, vous pouvez vous bannir vous-même.",
+      avMaxretry: "Avec moins de 3 essais, une simple faute de frappe peut vous bannir.",
+      avSystemd: "Avec backend = systemd, fail2ban lit le journal de systemd. Si fail2ban signale un problème de journal, installez le paquet python3-systemd avec apt.",
+      avNginx: "La prison nginx-http-auth lit le journal d'erreurs de nginx : elle ne fonctionne que si nginx est installé et écrit dans /var/log/nginx/error.log.",
+      jBantime: "# Durée du bannissement", jFindtime: "# Fenêtre pendant laquelle les échecs sont comptés",
+      jMaxretry: "# Nombre d'échecs avant le bannissement", jIgnoreip: "# Adresses à ne jamais bannir (vous-même, votre réseau local)",
+      jIncrement: "# Bannissement de plus en plus long pour les récidivistes",
+      cUnban: "# Débannir une adresse (remplacez ADRESSE)", adresse: "ADRESSE",
+      copier: "Copier", copie: " Copié.", copieKo: " Copie impossible : sélectionnez le texte à la main.",
+      copieAbs: " Copie automatique indisponible : sélectionnez le texte à la main.",
+      titre: "Générer votre fichier jail.local",
+      lBantime: "Durée du bannissement (bantime)", aBantime: "Exemples : 30m, 1h, 1d.",
+      lFindtime: "Fenêtre de détection (findtime)", aFindtime: "Les échecs sont comptés pendant cette durée.",
+      lMaxretry: "Nombre d'échecs avant bannissement (maxretry)",
+      lIgnoreip: "Adresses à ne jamais bannir (ignoreip, séparées par des espaces)",
+      aIgnoreip: "Gardez 127.0.0.1/8 et ajoutez votre réseau local, par exemple 192.168.1.0/24.",
+      lPort: "Port SSH (« ssh » pour le port 22, ou le numéro si vous l'avez changé)",
+      lBackend: "Source des journaux SSH (backend)",
+      backends: [["systemd", "systemd (Debian et Ubuntu récents : recommandé)"], ["auto", "auto (fichier /var/log/auth.log)"]],
+      lIncrement: "Bannissement de plus en plus long pour les récidivistes (bantime.increment)",
+      lNginx: "Ajouter la protection nginx-http-auth (si vous utilisez nginx avec une authentification)",
+      hCommandes: "Commandes à lancer",
+      noteFin: "Ne modifiez jamais jail.conf : il est remplacé à chaque mise à jour du paquet. Vos réglages vont dans jail.local."
+    },
+    en: {
+      eBantime: "Invalid ban time: write something like 1h, 30m or 1d (units: s, m, h, d, w).",
+      eFindtime: "Invalid detection window: write something like 10m or 1h.",
+      eMaxretry: "The number of attempts must be a whole number between 1 and 100.",
+      eAucuneIp: "Give at least one address that must never be banned (127.0.0.1/8 at minimum).",
+      eIp: function (a) { return "Invalid address in the ignore list: \"" + a + "\"."; },
+      ePort: "The SSH port must be \"ssh\" or a number between 1 and 65535 (several ports separated by commas).",
+      avLan: "No local network in the ignore list: if you mistype your password a few times from home, you can ban yourself.",
+      avMaxretry: "With fewer than 3 attempts, a single typo can get you banned.",
+      avSystemd: "With backend = systemd, fail2ban reads the systemd journal. If fail2ban reports a journal problem, install the python3-systemd package with apt.",
+      avNginx: "The nginx-http-auth jail reads the nginx error log: it only works if nginx is installed and writes to /var/log/nginx/error.log.",
+      jBantime: "# How long a ban lasts", jFindtime: "# Window in which failures are counted",
+      jMaxretry: "# Number of failures before a ban", jIgnoreip: "# Addresses that are never banned (yourself, your local network)",
+      jIncrement: "# Longer and longer bans for repeat offenders",
+      cUnban: "# Unban an address (replace ADDRESS)", adresse: "ADDRESS",
+      copier: "Copy", copie: " Copied.", copieKo: " Couldn't copy: select the text by hand.",
+      copieAbs: " Clipboard not available: select the text by hand.",
+      titre: "Generate your jail.local file",
+      lBantime: "Ban time (bantime)", aBantime: "Examples: 30m, 1h, 1d.",
+      lFindtime: "Detection window (findtime)", aFindtime: "Failures are counted over this period.",
+      lMaxretry: "Failures before a ban (maxretry)",
+      lIgnoreip: "Addresses never to ban (ignoreip, separated by spaces)",
+      aIgnoreip: "Keep 127.0.0.1/8 and add your local network, for example 192.168.1.0/24.",
+      lPort: "SSH port (\"ssh\" for port 22, or the number if you changed it)",
+      lBackend: "Where SSH logs are read from (backend)",
+      backends: [["systemd", "systemd (current Debian and Ubuntu: recommended)"], ["auto", "auto (the /var/log/auth.log file)"]],
+      lIncrement: "Longer and longer bans for repeat offenders (bantime.increment)",
+      lNginx: "Add the nginx-http-auth jail (if you use nginx with password protection)",
+      hCommandes: "Commands to run",
+      noteFin: "Never edit jail.conf: package updates overwrite it. Your settings go in jail.local."
+    }
+  };
+  function tx(langue) { return TXT[langue === "en" ? "en" : "fr"]; }
 
   function defauts() {
     return {
@@ -39,46 +106,49 @@
     return t.split(",").every(function (n) { var v = parseInt(n, 10); return v >= 1 && v <= 65535; });
   }
 
-  function valider(o) {
+  function valider(o, langue) {
+    var T = tx(langue);
     var e = [];
-    if (!dureeValide(o.bantime)) { e.push("Durée de bannissement invalide : écrivez par exemple 1h, 30m ou 1d (unités : s, m, h, d, w)."); }
-    if (!dureeValide(o.findtime)) { e.push("Fenêtre de détection invalide : écrivez par exemple 10m ou 1h."); }
+    if (!dureeValide(o.bantime)) { e.push(T.eBantime); }
+    if (!dureeValide(o.findtime)) { e.push(T.eFindtime); }
     var n = parseInt(o.maxretry, 10);
-    if (!/^\d+$/.test(String(o.maxretry).trim()) || n < 1 || n > 100) { e.push("Le nombre d'essais doit être un entier entre 1 et 100."); }
+    if (!/^\d+$/.test(String(o.maxretry).trim()) || n < 1 || n > 100) { e.push(T.eMaxretry); }
     var ips = adresses(o.ignoreip);
-    if (ips.length === 0) { e.push("Indiquez au moins une adresse à ne jamais bannir (127.0.0.1/8 au minimum)."); }
-    ips.forEach(function (a) { if (!adresseValide(a)) { e.push("Adresse invalide dans la liste à ignorer : « " + a + " »."); } });
-    if (!portValide(o.sshPort)) { e.push("Le port SSH doit être « ssh » ou un nombre entre 1 et 65535 (plusieurs ports séparés par des virgules)."); }
+    if (ips.length === 0) { e.push(T.eAucuneIp); }
+    ips.forEach(function (a) { if (!adresseValide(a)) { e.push(T.eIp(a)); } });
+    if (!portValide(o.sshPort)) { e.push(T.ePort); }
     return e;
   }
 
-  function avertissements(o) {
+  function avertissements(o, langue) {
+    var T = tx(langue);
     var a = [];
     var ips = adresses(o.ignoreip);
     var prive = ips.some(function (x) { return /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(x); });
-    if (!prive) { a.push("Aucun réseau local dans la liste à ignorer : si vous faites des erreurs de mot de passe depuis chez vous, vous pouvez vous bannir vous-même."); }
-    if (parseInt(o.maxretry, 10) < 3) { a.push("Avec moins de 3 essais, une simple faute de frappe peut vous bannir."); }
+    if (!prive) { a.push(T.avLan); }
+    if (parseInt(o.maxretry, 10) < 3) { a.push(T.avMaxretry); }
     if (o.backend === "systemd") {
-      a.push("Avec backend = systemd, fail2ban lit le journal de systemd. Si fail2ban signale un problème de journal, installez le paquet python3-systemd avec apt.");
+      a.push(T.avSystemd);
     }
     if (o.nginx) {
-      a.push("La prison nginx-http-auth lit le journal d'erreurs de nginx : elle ne fonctionne que si nginx est installé et écrit dans /var/log/nginx/error.log.");
+      a.push(T.avNginx);
     }
     return a;
   }
 
-  function genererJail(o) {
+  function genererJail(o, langue) {
+    var T = tx(langue);
     var l = ["[DEFAULT]",
-             "# Durée du bannissement",
+             T.jBantime,
              "bantime = " + String(o.bantime).trim(),
-             "# Fenêtre pendant laquelle les échecs sont comptés",
+             T.jFindtime,
              "findtime = " + String(o.findtime).trim(),
-             "# Nombre d'échecs avant le bannissement",
+             T.jMaxretry,
              "maxretry = " + String(o.maxretry).trim(),
-             "# Adresses à ne jamais bannir (vous-même, votre réseau local)",
+             T.jIgnoreip,
              "ignoreip = " + adresses(o.ignoreip).join(" ")];
     if (o.incrementer) {
-      l.push("# Bannissement de plus en plus long pour les récidivistes");
+      l.push(T.jIncrement);
       l.push("bantime.increment = true");
       l.push("bantime.maxtime = 1w");
     }
@@ -95,7 +165,8 @@
     return l.join("\n") + "\n";
   }
 
-  function commandes(o) {
+  function commandes(o, langue) {
+    var T = tx(langue);
     var l = ["sudo apt install fail2ban",
              "sudo nano /etc/fail2ban/jail.local",
              "sudo fail2ban-client -t",
@@ -105,12 +176,17 @@
              "sudo fail2ban-client status sshd"];
     if (o.nginx) { l.push("sudo fail2ban-client status nginx-http-auth"); }
     l.push("");
-    l.push("# Débannir une adresse (remplacez ADRESSE)");
-    l.push("sudo fail2ban-client set sshd unbanip ADRESSE");
+    l.push(T.cUnban);
+    l.push("sudo fail2ban-client set sshd unbanip " + T.adresse);
     return l.join("\n") + "\n";
   }
 
   // ---------- interface ----------
+
+  function languePage() {
+    var l = (typeof document !== "undefined" && document.documentElement && document.documentElement.lang) || "";
+    return /^en/i.test(l) ? "en" : "fr";
+  }
 
   function el(tag, classe, texte) {
     var e = document.createElement(tag);
@@ -119,18 +195,18 @@
     return e;
   }
 
-  function boutonCopier(getTexte) {
+  function boutonCopier(getTexte, T) {
     var span = el("span", null, "");
-    var b = el("button", null, "Copier");
+    var b = el("button", null, T.copier);
     b.type = "button";
     var etat = el("span", "note", "");
     b.addEventListener("click", function () {
       var t = getTexte();
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(t).then(function () { etat.textContent = " Copié."; },
-          function () { etat.textContent = " Copie impossible : sélectionnez le texte à la main."; });
+        navigator.clipboard.writeText(t).then(function () { etat.textContent = T.copie; },
+          function () { etat.textContent = T.copieKo; });
       } else {
-        etat.textContent = " Copie automatique indisponible : sélectionnez le texte à la main.";
+        etat.textContent = T.copieAbs;
       }
     });
     span.appendChild(b);
@@ -139,11 +215,13 @@
   }
 
   function construireInterface(racine) {
+    var langue = languePage();
+    var T = tx(langue);
     racine.textContent = "";
     var d0 = defauts();
     var champs = {};
     var bloc = el("div", "outil-bloc");
-    bloc.appendChild(el("h2", null, "Générer votre fichier jail.local"));
+    bloc.appendChild(el("h2", null, T.titre));
 
     function texte(cle, libelle, valeur, aide) {
       var d = el("div", "ligne");
@@ -173,19 +251,18 @@
       c.addEventListener("change", rafraichir);
     }
 
-    texte("bantime", "Durée du bannissement (bantime)", d0.bantime, "Exemples : 30m, 1h, 1d.");
-    texte("findtime", "Fenêtre de détection (findtime)", d0.findtime, "Les échecs sont comptés pendant cette durée.");
-    texte("maxretry", "Nombre d'échecs avant bannissement (maxretry)", d0.maxretry);
-    texte("ignoreip", "Adresses à ne jamais bannir (ignoreip, séparées par des espaces)", d0.ignoreip,
-      "Gardez 127.0.0.1/8 et ajoutez votre réseau local, par exemple 192.168.1.0/24.");
-    texte("sshPort", "Port SSH (« ssh » pour le port 22, ou le numéro si vous l'avez changé)", d0.sshPort);
+    texte("bantime", T.lBantime, d0.bantime, T.aBantime);
+    texte("findtime", T.lFindtime, d0.findtime, T.aFindtime);
+    texte("maxretry", T.lMaxretry, d0.maxretry);
+    texte("ignoreip", T.lIgnoreip, d0.ignoreip, T.aIgnoreip);
+    texte("sshPort", T.lPort, d0.sshPort);
 
     var dB = el("div", "ligne");
-    var labB = el("label", null, "Source des journaux SSH (backend)");
+    var labB = el("label", null, T.lBackend);
     labB.setAttribute("for", "f2b-backend");
     var selB = document.createElement("select");
     selB.id = "f2b-backend";
-    [["systemd", "systemd (Debian et Ubuntu récents : recommandé)"], ["auto", "auto (fichier /var/log/auth.log)"]].forEach(function (o) {
+    T.backends.forEach(function (o) {
       var op = document.createElement("option");
       op.value = o[0]; op.textContent = o[1];
       selB.appendChild(op);
@@ -197,8 +274,8 @@
     champs.backend = selB;
     selB.addEventListener("change", rafraichir);
 
-    coche("incrementer", "Bannissement de plus en plus long pour les récidivistes (bantime.increment)", d0.incrementer);
-    coche("nginx", "Ajouter la protection nginx-http-auth (si vous utilisez nginx avec une authentification)", d0.nginx);
+    coche("incrementer", T.lIncrement, d0.incrementer);
+    coche("nginx", T.lNginx, d0.nginx);
 
     var erreurs = el("div", "resultat erreur");
     var sortie = el("div", null);
@@ -221,12 +298,12 @@
       code.textContent = contenu;
       pre.appendChild(code);
       sortie.appendChild(pre);
-      sortie.appendChild(boutonCopier(function () { return contenu; }));
+      sortie.appendChild(boutonCopier(function () { return contenu; }, T));
     }
 
     function rafraichir() {
       var o = lire();
-      var e = valider(o);
+      var e = valider(o, langue);
       erreurs.textContent = "";
       sortie.textContent = "";
       if (e.length) {
@@ -235,12 +312,12 @@
         return;
       }
       erreurs.style.display = "none";
-      bloc2("/etc/fail2ban/jail.local", genererJail(o));
-      bloc2("Commandes à lancer", commandes(o));
+      bloc2("/etc/fail2ban/jail.local", genererJail(o, langue));
+      bloc2(T.hCommandes, commandes(o, langue));
       var ul = el("ul", "note");
-      avertissements(o).forEach(function (m) { ul.appendChild(el("li", null, m)); });
+      avertissements(o, langue).forEach(function (m) { ul.appendChild(el("li", null, m)); });
       sortie.appendChild(ul);
-      sortie.appendChild(el("p", "note", "Ne modifiez jamais jail.conf : il est remplacé à chaque mise à jour du paquet. Vos réglages vont dans jail.local."));
+      sortie.appendChild(el("p", "note", T.noteFin));
     }
 
     rafraichir();
@@ -248,6 +325,7 @@
 
   if (typeof module !== "undefined" && module.exports) {
     module.exports = {
+      TXT: TXT, construireInterface: construireInterface,
       defauts: defauts, valider: valider, avertissements: avertissements, genererJail: genererJail, commandes: commandes,
       dureeValide: dureeValide, adresseValide: adresseValide
     };

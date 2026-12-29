@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rsync command builder, explained | Linux &amp; DevOps Hub</title>
+<meta name="description" content="Tick your options (archive, compression, delete, dry run, excludes, SSH port): the tool builds the rsync command, explains each part, warns about the trailing slash and gives you the crontab line. Free, runs in your browser.">
+<link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/en/tools/rsync/">
+<link rel="alternate" hreflang="fr" href="https://machine-hub-hermes.github.io/devops-hub/outils/rsync/">
+<link rel="alternate" hreflang="en" href="https://machine-hub-hermes.github.io/devops-hub/en/tools/rsync/">
+<link rel="alternate" hreflang="x-default" href="https://machine-hub-hermes.github.io/devops-hub/outils/rsync/">
+<meta property="og:locale:alternate" content="fr_FR">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"rsync command builder, explained","description":"Tick your options (archive, compression, delete, dry run, excludes, SSH port): the tool builds the rsync command, explains each part, warns about the trailing slash and gives you the crontab line. Free, runs in your browser.","url":"https://machine-hub-hermes.github.io/devops-hub/en/tools/rsync/","inLanguage":"en","applicationCategory":"DeveloperApplication","operatingSystem":"Any (web browser)","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://machine-hub-hermes.github.io/devops-hub/en/"},{"@type":"ListItem","position":2,"name":"rsync command builder, explained","item":"https://machine-hub-hermes.github.io/devops-hub/en/tools/rsync/"}]}</script>
+<link rel="stylesheet" href="../../../assets/style.css">
+<meta property="og:title" content="rsync command builder, explained | Linux &amp; DevOps Hub">
+<meta property="og:description" content="Tick your options (archive, compression, delete, dry run, excludes, SSH port): the tool builds the rsync command, explains each part, warns about the trailing slash and gives you the crontab line. Free, runs in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://machine-hub-hermes.github.io/devops-hub/en/tools/rsync/">
+<meta property="og:locale" content="en_US">
+</head>
+<body>
+<header class="site"><div><a class="nom" href="../../../en/">Linux &amp; DevOps Hub</a><nav><a href="../../../en/#tools">Tools</a> <a href="../../../en/#audit">Free audit</a> <a href="../../../en/about/">About</a> <a class="langue" href="../../../outils/rsync/" hreflang="fr" lang="fr">Français</a></nav></div></header>
+<main>
+<h1>rsync command builder, explained</h1>
+<p class="chapo">Tick your options (archive, compression, delete, dry run, excludes, SSH port): the tool builds the rsync command, explains each part, warns about the trailing slash and gives you the crontab line. Free, runs in your browser.</p>
+<section class="outil" aria-label="Tool"><div id="outil" data-slug="rsync"><noscript>This tool needs JavaScript to run in your browser.</noscript></div></section>
+<script src="../../../assets/rsync.js" defer></script>
+<article class="texte">
+<h2>Why rsync</h2>
+<p>rsync copies files from one place to another, on the same machine or over SSH between two machines. Its strength shows from the second run onwards: it only transfers what changed, so keeping a USB disk or a second server in sync takes seconds instead of hours. With <code>-P</code> it can resume a large file that was interrupted, and with <code>-a</code> it keeps permissions, modification times and symbolic links (and owners, when run as root).</p>
+<p>It is installed on most Debian and Ubuntu systems; if not, <code>sudo apt install rsync</code>. To copy to another server, rsync must be installed on both ends.</p>
+<p>The builder above assembles the command from the options you tick, explains each part, and gives you a crontab line to run it every night.</p>
+<h2>The trailing slash</h2>
+<p>The slash at the end of the <strong>source</strong> path is the trap everyone falls into once. It changes what gets copied:</p>
+<pre><code>rsync -a /home/alice/documents/ /mnt/usb/backup/</code></pre>
+<p>With the slash, the <strong>contents</strong> of <code>documents</code> go straight into <code>backup</code>: <code>documents/notes.txt</code> ends up as <code>/mnt/usb/backup/notes.txt</code>.</p>
+<pre><code>rsync -a /home/alice/documents /mnt/usb/backup/</code></pre>
+<p>Without it, the <code>documents</code> folder <strong>itself</strong> is copied into <code>backup</code>: the file ends up as <code>/mnt/usb/backup/documents/notes.txt</code>. A slash at the end of the <strong>destination</strong> makes no difference.</p>
+<p>Simple rule: put a slash at the end of the source when you mean "the contents of this folder", and the tool reminds you which case you are in. Try every new command with <code>--dry-run</code> first.</p>
+<h2>The options in the builder</h2>
+<div class="tableau"><table><thead><tr><th>Option</th><th>What it does</th></tr></thead><tbody><tr><td><code>-a</code></td><td>archive: recursive, keeps permissions, times, symlinks and (as root) owners</td></tr><tr><td><code>-v</code></td><td>verbose: lists each file transferred</td></tr><tr><td><code>-h</code></td><td>human-readable sizes (K, M, G)</td></tr><tr><td><code>-z</code></td><td>compresses data in transit: worth it over the internet, useless to a local disk</td></tr><tr><td><code>-P</code></td><td>progress, plus resuming of interrupted files (<code>--partial --progress</code>)</td></tr><tr><td><code>--delete</code></td><td>removes from the destination whatever no longer exists in the source</td></tr><tr><td><code>--exclude</code></td><td>skips files matching a pattern (<code>*.tmp</code>, <code>node_modules</code>, <code>.cache</code>)</td></tr><tr><td><code>--dry-run</code> / <code>-n</code></td><td>simulation: shows what would happen, changes nothing</td></tr></tbody></table></div>
+<p><code>-avh</code> is the everyday combination. The tool ticks it by default, together with <code>--dry-run</code>, so the first command you copy can't do any damage.</p>
+<h2>Examples</h2>
+<p>Local copy to a USB disk, with progress:</p>
+<pre><code>rsync -avhP /home/alice/documents/ /mnt/usb/documents/</code></pre>
+<p>To another server over SSH on port 2222, compressed (<code>alice@nas</code> is the user and the server's name or address):</p>
+<pre><code>rsync -avhz -e &#x27;ssh -p 2222&#x27; /home/alice/documents/ alice@nas:/backup/documents/</code></pre>
+<p>An exact mirror, deleting files that disappeared from the source, as a simulation first:</p>
+<pre><code>rsync -avh --delete --dry-run /home/alice/documents/ /mnt/usb/documents/</code></pre>
+<p>Read the output; lines starting with <code>deleting</code> are what would be erased. When it looks right, run the same command without <code>--dry-run</code>.</p>
+<p>Skipping things you don't need:</p>
+<pre><code>rsync -avh --exclude=&#x27;*.tmp&#x27; --exclude=node_modules /home/alice/projects/ /mnt/usb/projects/</code></pre>
+<p>Keep the quotes around patterns with <code>*</code>: without them, the shell may expand <code>*.tmp</code> into file names before rsync sees it. Patterns are matched relative to the source, and a pattern without a slash matches at any depth.</p>
+<h2>Running it every night</h2>
+<p>The builder writes a crontab line for 2:00 every night, to add with <code>sudo crontab -e</code>:</p>
+<pre><code>0 2 * * * rsync -ah /home/alice/documents/ /mnt/usb/documents/ &gt;&gt; /var/log/rsync-backup.log 2&gt;&amp;1</code></pre>
+<p>It drops <code>-v</code>, <code>-P</code> and <code>--dry-run</code>: a scheduled job should copy for real, and progress bars would fill the log with noise. <code>&gt;&gt; ... 2&gt;&amp;1</code> appends both the output and the errors to the log file, so read it from time to time, or at least check its last lines after a change.</p>
+<p>For a remote destination, the job must log in without a password. Create an SSH key for the user that runs the job (root, if you used <code>sudo crontab -e</code>), copy it to the server with <code>ssh-copy-id</code>, and run the command by hand once to accept the server's host key. The <a href="../ssh-config/" rel="noopener">SSH config generator</a> gives you the commands.</p>
+<p>A systemd timer can replace the cron line; with <code>Persistent=true</code> it also catches up on a night when the machine was off. The <a href="../systemd/" rel="noopener">systemd generator</a> writes both files.</p>
+<h2>Common mistakes</h2>
+<p><strong>--delete without a dry run.</strong> A missing slash, or a source that happens to be empty, and <code>--delete</code> wipes the destination to match. Always simulate first, and never point <code>--delete</code> at a folder where you also keep files by hand.</p>
+<p><strong>A backup disk that isn't mounted.</strong> If <code>/mnt/usb</code> isn't mounted, rsync happily fills your system disk instead. In a script, check first: <code>mountpoint -q /mnt/usb &amp;&amp; rsync ...</code>.</p>
+<p><strong>FAT32, exFAT or NTFS disks.</strong> They can't store Linux permissions and owners, so <code>-a</code> prints "failed to set permissions" or "chown failed" and exits with an error code even though the files were copied. Use <code>-rtv</code> (recursive, times, verbose) instead of <code>-a</code>, and add <code>--modify-window=1</code> on FAT, which rounds file times to 2 seconds.</p>
+<p><strong>A full disk.</strong> Check free space with <code>df -h</code> before a large first copy; rsync stops part-way when the destination fills up.</p>
+<h2>Questions</h2>
+<p><strong>Is rsync a backup?</strong> Not on its own. It keeps no history: a file you deleted or damaged by mistake is deleted or damaged in the copy the next night. For versioned backups you can restore from any day, use <a href="../restic/" rel="noopener">restic</a>.</p>
+<p><strong>Does rsync copy everything every time?</strong> No. After the first run it only transfers new and changed files. By default it decides by comparing size and modification time.</p>
+<p><strong>How do I copy to a server whose SSH port isn't 22?</strong> With <code>-e &#x27;ssh -p 2222&#x27;</code>, which the tool adds when you fill in the port. If the server is in your <code>~/.ssh/config</code> with its port, its short name is enough: <code>rsync -avh folder/ homelab:/backup/</code>.</p>
+</article>
+<aside class="produit-lie"><strong>Going further</strong> (this tool stays free): <a href="https://hermesjourney682.gumroad.com/l/srirzp" rel="noopener" hreflang="fr">Automation and backup pack for Linux servers</a>, a paid product on Gumroad. Automation and backup scripts for a Linux server, with Telegram notifications. <strong>Note: it is written in French.</strong></aside>
+<nav class="voisins" aria-label="Related tools"><h2>Related tools</h2><ul><li><a href="../restic/">restic automatic backup generator</a></li><li><a href="../cron/">Cron expression explainer and generator</a></li><li><a href="../ssh-config/">SSH config file generator (~/.ssh/config)</a></li></ul></nav>
+</main>
+<footer>Linux &amp; DevOps Hub: free tools for small Linux servers. Written with help from an AI and reviewed (see <a href="../../../en/about/">About</a>).</footer>
+</body>
+</html>

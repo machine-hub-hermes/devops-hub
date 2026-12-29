@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>systemd service and timer generator | Linux &amp; DevOps Hub</title>
+<meta name="description" content="Fill in a form and get the .service file, an optional .timer that replaces a cron line, and the commands to enable and check them. Free, runs in your browser.">
+<link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/en/tools/systemd/">
+<link rel="alternate" hreflang="fr" href="https://machine-hub-hermes.github.io/devops-hub/outils/systemd/">
+<link rel="alternate" hreflang="en" href="https://machine-hub-hermes.github.io/devops-hub/en/tools/systemd/">
+<link rel="alternate" hreflang="x-default" href="https://machine-hub-hermes.github.io/devops-hub/outils/systemd/">
+<meta property="og:locale:alternate" content="fr_FR">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"systemd service and timer generator","description":"Fill in a form and get the .service file, an optional .timer that replaces a cron line, and the commands to enable and check them. Free, runs in your browser.","url":"https://machine-hub-hermes.github.io/devops-hub/en/tools/systemd/","inLanguage":"en","applicationCategory":"DeveloperApplication","operatingSystem":"Any (web browser)","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://machine-hub-hermes.github.io/devops-hub/en/"},{"@type":"ListItem","position":2,"name":"systemd service and timer generator","item":"https://machine-hub-hermes.github.io/devops-hub/en/tools/systemd/"}]}</script>
+<link rel="stylesheet" href="../../../assets/style.css">
+<meta property="og:title" content="systemd service and timer generator | Linux &amp; DevOps Hub">
+<meta property="og:description" content="Fill in a form and get the .service file, an optional .timer that replaces a cron line, and the commands to enable and check them. Free, runs in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://machine-hub-hermes.github.io/devops-hub/en/tools/systemd/">
+<meta property="og:locale" content="en_US">
+</head>
+<body>
+<header class="site"><div><a class="nom" href="../../../en/">Linux &amp; DevOps Hub</a><nav><a href="../../../en/#tools">Tools</a> <a href="../../../en/#audit">Free audit</a> <a href="../../../en/about/">About</a> <a class="langue" href="../../../outils/systemd/" hreflang="fr" lang="fr">Français</a></nav></div></header>
+<main>
+<h1>systemd service and timer generator</h1>
+<p class="chapo">Fill in a form and get the .service file, an optional .timer that replaces a cron line, and the commands to enable and check them. Free, runs in your browser.</p>
+<section class="outil" aria-label="Tool"><div id="outil" data-slug="systemd"><noscript>This tool needs JavaScript to run in your browser.</noscript></div></section>
+<script src="../../../assets/systemd.js" defer></script>
+<article class="texte">
+<h2>Why a systemd service instead of a script in a terminal</h2>
+<p>systemd is the service manager on Debian, Ubuntu and almost every current distribution. It starts programs at boot, restarts them when they fail and keeps their output in the journal. One small text file is enough to hand it your own script or application, and a second file, a timer, does the job of a cron line with a few extra benefits.</p>
+<p>A program started in a terminal dies when you close the session, and nothing brings it back after a reboot or a crash. The usual workarounds (<code>nohup</code>, <code>screen</code>, an <code>@reboot</code> cron line) get it started but don't watch over it. A service does: it starts at the right moment, for example once the network is up, systemd can restart it when it exits with an error, <code>systemctl status</code> shows whether it is running, and everything it prints ends up in the journal, with no log file to rotate.</p>
+<p>The generator above writes the <code>.service</code> file, the optional <code>.timer</code> file and the commands to install them. Here is what each line does.</p>
+<h2>Anatomy of a .service file</h2>
+<p>Your own unit files go in <code>/etc/systemd/system/</code>. With the tool's default values (plus one environment variable), the result looks like this:</p>
+<pre><code>[Unit]
+Description=My script
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=app
+WorkingDirectory=/opt/my-script
+Environment=&quot;APP_ENV=production&quot;
+ExecStart=/opt/my-script/run.sh
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target</code></pre>
+<p><strong>[Unit]</strong> holds a description and the start order. <code>After=network-online.target</code> places the service after the network comes up, and <code>Wants=network-online.target</code> makes systemd actually wait for it. You need both lines; <code>After=</code> alone only sets the order if something else pulls the network target in.</p>
+<p><strong>[Service]</strong> is the core:</p>
+<ul><li><code>Type=simple</code> means the program started by <code>ExecStart</code> stays in the foreground. systemd treats it as started as soon as it launches, and follows it for as long as it runs. A script that does its work and exits should use <code>Type=oneshot</code> instead.</li><li><code>User=</code> picks the account that runs the program. Without it, the service runs as root, which you want to avoid. Create a dedicated system account with <code>sudo useradd --system --no-create-home --shell /usr/sbin/nologin app</code>.</li><li><code>WorkingDirectory=</code> sets the current directory, which matters if the program opens files with relative paths.</li><li><code>Environment=</code> sets variables, one line each. For secrets, <code>EnvironmentFile=/etc/my-script.env</code> (a file in <code>600</code>) is better than writing them in the unit, which any user can read.</li><li><code>ExecStart=</code> must be an absolute path. systemd doesn't use your shell's <code>PATH</code>, so <code>python3 main.py</code> fails where <code>/usr/bin/python3 /opt/app/main.py</code> works. <code>command -v python3</code> gives you the full path.</li><li><code>Restart=on-failure</code> restarts the program when it exits with an error, after <code>RestartSec=</code> (100 ms by default). <code>always</code> also restarts it after a clean exit. It is not allowed with <code>Type=oneshot</code>, so the tool refuses that combination.</li></ul>
+<p><strong>[Install]</strong> with <code>WantedBy=multi-user.target</code> means the service starts on every normal boot, once you have enabled it.</p>
+<h2>Install, start, check</h2>
+<pre><code>sudo nano /etc/systemd/system/my-script.service   # paste the file
+sudo systemctl daemon-reload                       # make systemd read it
+sudo systemctl enable --now my-script.service      # start at boot, and start now
+systemctl status my-script.service
+journalctl -u my-script.service -n 50</code></pre>
+<p><code>enable</code> registers the service for boot, <code>--now</code> also starts it right away. <code>systemctl status</code> shows <code>active (running)</code> for a healthy long-running service and <code>failed</code> for one that stopped on an error, along with its last log lines. <code>journalctl -u my-script -f</code> follows the log live, like <code>tail -f</code> but for this service only.</p>
+<h2>Replacing a cron line with a timer</h2>
+<p>Tick "Schedule it with a timer" and the tool writes a second file. By default, <code>my-script.timer</code> starts <code>my-script.service</code> (same name). The tool switches the service to <code>Type=oneshot</code> and drops its <code>[Install]</code> section, because the timer is what you enable:</p>
+<pre><code>[Unit]
+Description=Timer: My script
+
+[Timer]
+OnCalendar=*-*-* 03:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target</code></pre>
+<p><code>OnCalendar=</code> reads as weekday, date, time. <code>*-*-* 03:00:00</code> is "every day at 03:00" (any year, month and day). The tool's other choices produce:</p>
+<div class="tableau"><table><thead><tr><th>Choice</th><th>OnCalendar</th><th>cron equivalent</th></tr></thead><tbody><tr><td>every 15 minutes</td><td><code>*:0/15</code></td><td><code>*/15 * * * *</code></td></tr><tr><td>every Sunday at 04:30</td><td><code>Sun *-*-* 04:30:00</code></td><td><code>30 4 * * 0</code></td></tr><tr><td>the 1st of each month at 02:30</td><td><code>*-*-01 02:30:00</code></td><td><code>30 2 1 * *</code></td></tr><tr><td>weekdays at 09:00 (custom)</td><td><code>Mon..Fri *-*-* 09:00:00</code></td><td><code>0 9 * * 1-5</code></td></tr></tbody></table></div>
+<p>The day of the month stops at 28 so that the job runs every month, February included. Before using a custom value, check it with <code>systemd-analyze calendar &quot;Mon..Fri *-*-* 09:00:00&quot;</code>, which prints the normalised form and the next time it fires.</p>
+<p><code>Persistent=true</code> catches up on missed runs. If the machine was off at 03:00, the job runs shortly after the next boot. Cron would simply skip it, which is why a nightly backup on a machine that sleeps at night belongs in a timer.</p>
+<p><code>RandomizedDelaySec=5min</code> adds a random wait of up to five minutes. It is useful when several timers, or several machines, would otherwise all hit the same disk or server at the same second.</p>
+<p>Enable the timer, not the service:</p>
+<pre><code>sudo systemctl daemon-reload
+sudo systemctl enable --now my-script.timer
+systemctl list-timers                       # next and last run of every timer
+sudo systemctl start my-script.service      # run the job once now, to test it</code></pre>
+<h2>Common mistakes</h2>
+<p><strong>Forgetting daemon-reload.</strong> After any change to a <code>.service</code> or <code>.timer</code> file, run <code>sudo systemctl daemon-reload</code>, then restart the unit. Until then systemd keeps using the old version, and <code>systemctl status</code> warns that the file changed on disk.</p>
+<p><strong>A restart loop.</strong> With <code>Restart=on-failure</code>, a program that crashes on startup is restarted over and over (<code>activating (auto-restart)</code>). By default, after 5 failures within 10 seconds systemd gives up with <code>start request repeated too quickly</code>. The cause is in <code>journalctl -u my-script -n 50 --no-pager</code>; once it is fixed, <code>sudo systemctl reset-failed my-script</code> clears the counter.</p>
+<p><strong>Permissions.</strong> The account in <code>User=</code> must be able to read the program and write wherever it writes. Test the exact command as that user before writing the unit: <code>sudo -u app /opt/my-script/run.sh</code>. If it fails there, it will fail under systemd too.</p>
+<p><strong>A script that works by hand but not in the service.</strong> Your interactive shell loads <code>~/.bashrc</code>, aliases and variables; a service gets none of that. Put any variables it needs in <code>Environment=</code> and use full paths inside the script as well.</p>
+<h2>Questions</h2>
+<p><strong>How do I stop or remove a service?</strong> <code>sudo systemctl stop my-script</code> stops it now, <code>sudo systemctl disable my-script</code> stops it starting at boot, and <code>sudo systemctl disable --now my-script</code> does both. To remove it completely, delete the file and run <code>daemon-reload</code>.</p>
+<p><strong>What about a program that forks into the background?</strong> Use <code>Type=forking</code>: systemd considers the service started when the launched process returns, and <code>PIDFile=</code> tells it which process to follow. If the program has an option to stay in the foreground, prefer that with <code>Type=simple</code>.</p>
+<p><strong>Can I run a service as my own user without sudo?</strong> Yes, with user units in <code>~/.config/systemd/user/</code> and <code>systemctl --user</code>. They stop when you log out unless you run <code>sudo loginctl enable-linger yourname</code> once.</p>
+</article>
+<aside class="produit-lie"><strong>Going further</strong> (this tool stays free): <a href="https://hermesjourney682.gumroad.com/l/sjmkdw" rel="noopener" hreflang="fr">Bash scripts for Linux admin and monitoring</a>, a paid product on Gumroad. Bash scripts that watch your server&#x27;s health and run restic backups, with Telegram alerts, plus a short guide. <strong>Note: it is written in French.</strong></aside>
+<nav class="voisins" aria-label="Related tools"><h2>Related tools</h2><ul><li><a href="../cron/">Cron expression explainer and generator</a></li><li><a href="../restic/">restic automatic backup generator</a></li><li><a href="../docker-compose/">Docker Compose file generator (compose.yaml)</a></li></ul></nav>
+</main>
+<footer>Linux &amp; DevOps Hub: free tools for small Linux servers. Written with help from an AI and reviewed (see <a href="../../../en/about/">About</a>).</footer>
+</body>
+</html>

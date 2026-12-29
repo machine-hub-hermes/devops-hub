@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fail2ban config generator (jail.local) | Linux &amp; DevOps Hub</title>
+<meta name="description" content="Set the ban time, the number of attempts and the addresses to ignore: the tool writes a commented jail.local that protects SSH, plus the commands to test it and unban an address. Free, runs in your browser.">
+<link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/en/tools/fail2ban/">
+<link rel="alternate" hreflang="fr" href="https://machine-hub-hermes.github.io/devops-hub/outils/fail2ban/">
+<link rel="alternate" hreflang="en" href="https://machine-hub-hermes.github.io/devops-hub/en/tools/fail2ban/">
+<link rel="alternate" hreflang="x-default" href="https://machine-hub-hermes.github.io/devops-hub/outils/fail2ban/">
+<meta property="og:locale:alternate" content="fr_FR">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"fail2ban config generator (jail.local)","description":"Set the ban time, the number of attempts and the addresses to ignore: the tool writes a commented jail.local that protects SSH, plus the commands to test it and unban an address. Free, runs in your browser.","url":"https://machine-hub-hermes.github.io/devops-hub/en/tools/fail2ban/","inLanguage":"en","applicationCategory":"DeveloperApplication","operatingSystem":"Any (web browser)","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://machine-hub-hermes.github.io/devops-hub/en/"},{"@type":"ListItem","position":2,"name":"fail2ban config generator (jail.local)","item":"https://machine-hub-hermes.github.io/devops-hub/en/tools/fail2ban/"}]}</script>
+<link rel="stylesheet" href="../../../assets/style.css">
+<meta property="og:title" content="fail2ban config generator (jail.local) | Linux &amp; DevOps Hub">
+<meta property="og:description" content="Set the ban time, the number of attempts and the addresses to ignore: the tool writes a commented jail.local that protects SSH, plus the commands to test it and unban an address. Free, runs in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://machine-hub-hermes.github.io/devops-hub/en/tools/fail2ban/">
+<meta property="og:locale" content="en_US">
+</head>
+<body>
+<header class="site"><div><a class="nom" href="../../../en/">Linux &amp; DevOps Hub</a><nav><a href="../../../en/#tools">Tools</a> <a href="../../../en/#audit">Free audit</a> <a href="../../../en/about/">About</a> <a class="langue" href="../../../outils/fail2ban/" hreflang="fr" lang="fr">Français</a></nav></div></header>
+<main>
+<h1>fail2ban config generator (jail.local)</h1>
+<p class="chapo">Set the ban time, the number of attempts and the addresses to ignore: the tool writes a commented jail.local that protects SSH, plus the commands to test it and unban an address. Free, runs in your browser.</p>
+<section class="outil" aria-label="Tool"><div id="outil" data-slug="fail2ban"><noscript>This tool needs JavaScript to run in your browser.</noscript></div></section>
+<script src="../../../assets/fail2ban.js" defer></script>
+<article class="texte">
+<h2>What fail2ban does</h2>
+<p>Any server with SSH open to the internet gets a steady stream of login attempts from bots trying common user names and passwords. fail2ban watches the logs for these failures. When one address fails too many times within a short window, it adds a firewall rule that blocks that address for a while, then lifts the block on its own. Each set of "which log, which pattern, which port to block" is called a <strong>jail</strong>; <code>sshd</code> is the one almost everybody needs.</p>
+<p>fail2ban is an extra layer. It slows down password guessing and cuts the noise in your logs, but it does not replace key-only SSH logins or a firewall such as UFW. If someone has a valid key or password, fail2ban won't stop them.</p>
+<p>The generator above writes a commented <code>/etc/fail2ban/jail.local</code> from your settings, plus the commands to install, test and check it.</p>
+<h2>Install</h2>
+<pre><code>sudo apt install fail2ban
+sudo systemctl enable --now fail2ban
+sudo systemctl status fail2ban</code></pre>
+<p>On Debian, the package already enables the <code>sshd</code> jail through <code>/etc/fail2ban/jail.d/defaults-debian.conf</code>, reading the systemd journal. The steps below make your settings explicit and adjust them.</p>
+<h2>Never edit jail.conf: use jail.local</h2>
+<p><code>/etc/fail2ban/jail.conf</code> holds the defaults and every jail the package knows about. Package upgrades can replace it, so leave it alone. Your own settings go in <code>/etc/fail2ban/jail.local</code>, which is read after <code>jail.conf</code> and after the <code>.conf</code> files in <code>jail.d/</code>: whatever you set there wins.</p>
+<h2>The file, line by line</h2>
+<p>With the tool's default values, <code>jail.local</code> looks like this:</p>
+<pre><code>[DEFAULT]
+# How long a ban lasts
+bantime = 1h
+# Window in which failures are counted
+findtime = 10m
+# Number of failures before a ban
+maxretry = 5
+# Addresses that are never banned (yourself, your local network)
+ignoreip = 127.0.0.1/8 ::1 192.168.1.0/24
+
+[sshd]
+enabled = true
+port = ssh
+backend = systemd</code></pre>
+<p>Read the three numbers together: an address that fails <strong>5</strong> times (<code>maxretry</code>) within <strong>10 minutes</strong> (<code>findtime</code>) is banned for <strong>1 hour</strong> (<code>bantime</code>). Durations take a unit: <code>s</code>, <code>m</code>, <code>h</code>, <code>d</code> or <code>w</code> (<code>30m</code>, <code>1d</code>). The package default is a 10-minute ban, which bots barely notice; one hour or one day is more useful.</p>
+<p><code>ignoreip</code> lists addresses that are never banned, separated by spaces. Keep <code>127.0.0.1/8</code> and <code>::1</code> (the machine itself) and add your home network, for example <code>192.168.1.0/24</code>. To find yours, run <code>ip a</code> on the server: an address shown as <code>192.168.1.50/24</code> belongs to <code>192.168.1.0/24</code>. If you always connect from the same public address, you can add it too.</p>
+<p>The <code>[DEFAULT]</code> section applies to every jail; the <code>[sshd]</code> section switches on the SSH jail. <code>port</code> is the port that gets <strong>blocked</strong> when an address is banned. <code>ssh</code> means 22. If your SSH server listens elsewhere, write the number (<code>port = 2222</code>), or several separated by commas. fail2ban spots the failures in the logs whatever the port, so a wrong <code>port</code> line fails silently: the attacker is "banned" on 22 and carries on knocking on 2222.</p>
+<p><code>backend = systemd</code> makes fail2ban read the systemd journal. Current Debian releases no longer write <code>/var/log/auth.log</code> unless rsyslog is installed, so this is the right choice there. Choose <code>auto</code> only if your system still has that file. If fail2ban complains that it can't read the journal, install <code>python3-systemd</code> with apt.</p>
+<p>Put comments on their own line, as the tool does. A comment after a value on the same line can end up read as part of the value.</p>
+<h3>Optional: longer bans for repeat offenders</h3>
+<p>Ticking the box adds:</p>
+<pre><code>bantime.increment = true
+bantime.maxtime = 1w</code></pre>
+<p>Each new ban of the same address lasts longer than the previous one, up to one week. Bots that come back every hour end up blocked for days, while a one-off typo still costs you only the base <code>bantime</code>.</p>
+<h3>Optional: nginx-http-auth</h3>
+<p>If nginx protects a page with a password (basic auth), this jail bans addresses that keep failing that login. It reads <code>/var/log/nginx/error.log</code>, so it only works when nginx is installed and logs there.</p>
+<h2>Test, apply, check</h2>
+<pre><code>sudo fail2ban-client -t                # check the configuration for errors
+sudo systemctl restart fail2ban        # apply it
+sudo fail2ban-client status            # list the active jails
+sudo fail2ban-client status sshd       # failures and banned addresses for SSH</code></pre>
+<p><code>status sshd</code> shows the number of currently failed attempts, the total, and the list of banned IPs. On an internet-facing server it is normal to see a few banned addresses after the first hours.</p>
+<p>To lift a ban, for yourself or a user who mistyped too often:</p>
+<pre><code>sudo fail2ban-client set sshd unbanip 203.0.113.7</code></pre>
+<p>To see what fail2ban has been doing, read its own log with <code>sudo journalctl -u fail2ban -n 50</code>, or <code>/var/log/fail2ban.log</code>.</p>
+<h2>Common mistakes</h2>
+<p><strong>Banning yourself.</strong> A few typos, or a script with an old password that retries in a loop, and your own address is blocked. That is what <code>ignoreip</code> with your local network is for. If it happens anyway, connect from another address (a phone hotspot works) or from a keyboard and screen on the server, then run the <code>unbanip</code> command above.</p>
+<p><strong>A changed SSH port that isn't declared.</strong> See above: set <code>port</code> to the real port.</p>
+<p><strong>A jail that won't start.</strong> Usually a log that doesn't exist (the <code>auto</code> backend on a system without <code>/var/log/auth.log</code>) or a typo in <code>jail.local</code>. <code>sudo fail2ban-client -t</code> and <code>sudo journalctl -u fail2ban</code> point to the line.</p>
+<p><strong>Expecting it to fix weak passwords.</strong> A slow, distributed attack from thousands of addresses stays under any threshold. Switch SSH to keys only (<code>PasswordAuthentication no</code> in <code>/etc/ssh/sshd_config</code>); then fail2ban is mostly about keeping the logs quiet.</p>
+<h2>Questions</h2>
+<p><strong>Does fail2ban replace a firewall?</strong> No. It adds and removes temporary blocking rules (through nftables or iptables). You still need a firewall that only opens the ports you use. With UFW, you can set <code>banaction = ufw</code> in <code>[DEFAULT]</code> so bans show up in <code>ufw status</code>.</p>
+<p><strong>Do I need to restart after changing jail.local?</strong> It needs to reload the file: <code>sudo fail2ban-client reload</code> keeps current bans, <code>sudo systemctl restart fail2ban</code> also works. Run <code>sudo fail2ban-client -t</code> first.</p>
+<p><strong>How do I protect another service?</strong> Look for a jail with its name in <code>/etc/fail2ban/jail.conf</code> (there are dozens, such as <code>nginx-botsearch</code>, <code>postfix</code> or <code>dovecot</code>), then add a section with that name and <code>enabled = true</code> to <code>jail.local</code>. Check that the log file it reads exists on your system. For an application with no ready-made filter, you write a filter in <code>/etc/fail2ban/filter.d/</code> and test it with <code>fail2ban-regex</code>.</p>
+</article>
+<aside class="produit-lie"><strong>Going further</strong> (this tool stays free): <a href="https://hermesjourney682.gumroad.com/l/ubnoyo" rel="noopener" hreflang="fr">Practical guide: home Linux server (security and automation)</a>, a paid product on Gumroad. A PDF guide to install, secure and automate a small Linux server, with a setup script, a cheat sheet and a Docker Compose example. <strong>Note: it is written in French.</strong></aside>
+<aside class="produit-lie"><strong>Check your server:</strong> the free <a href="../../../en/#audit">home server audit</a> checks this setting and 24 others in about a minute, read-only, and gives you a score out of 100 (run it with <code>--lang en</code> for an English report).</aside>
+<nav class="voisins" aria-label="Related tools"><h2>Related tools</h2><ul><li><a href="../ufw/">UFW firewall rules generator</a></li><li><a href="../ssh-config/">SSH config file generator (~/.ssh/config)</a></li><li><a href="../nginx/">Nginx reverse proxy config generator</a></li></ul></nav>
+</main>
+<footer>Linux &amp; DevOps Hub: free tools for small Linux servers. Written with help from an AI and reviewed (see <a href="../../../en/about/">About</a>).</footer>
+</body>
+</html>
