@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docker Compose file generator (compose.yaml) | Linux &amp; DevOps Hub</title>
+<meta name="description" content="Fill in a form and get a clean compose.yaml: pinned image version, localhost-only port, named volume, .env file and healthcheck, plus the commands to run it. Free, runs in your browser.">
+<link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/en/tools/docker-compose/">
+<link rel="alternate" hreflang="fr" href="https://machine-hub-hermes.github.io/devops-hub/outils/docker-compose/">
+<link rel="alternate" hreflang="en" href="https://machine-hub-hermes.github.io/devops-hub/en/tools/docker-compose/">
+<link rel="alternate" hreflang="x-default" href="https://machine-hub-hermes.github.io/devops-hub/outils/docker-compose/">
+<meta property="og:locale:alternate" content="fr_FR">
+<link rel="stylesheet" href="../../../assets/style.css">
+<meta property="og:title" content="Docker Compose file generator (compose.yaml) | Linux &amp; DevOps Hub">
+<meta property="og:description" content="Fill in a form and get a clean compose.yaml: pinned image version, localhost-only port, named volume, .env file and healthcheck, plus the commands to run it. Free, runs in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://machine-hub-hermes.github.io/devops-hub/en/tools/docker-compose/">
+<meta property="og:locale" content="en_US">
+</head>
+<body>
+<header class="site"><div><a class="nom" href="../../../en/">Linux &amp; DevOps Hub</a><nav><a href="../../../en/#tools">Tools</a> <a href="../../../en/#audit">Free audit</a> <a href="../../../en/about/">About</a> <a class="langue" href="../../../outils/docker-compose/" hreflang="fr" lang="fr">Français</a></nav></div></header>
+<main>
+<h1>Docker Compose file generator (compose.yaml)</h1>
+<p class="chapo">Fill in a form and get a clean compose.yaml: pinned image version, localhost-only port, named volume, .env file and healthcheck, plus the commands to run it. Free, runs in your browser.</p>
+<section class="outil" aria-label="Tool"><div id="outil" data-slug="docker-compose"><noscript>This tool needs JavaScript to run in your browser.</noscript></div></section>
+<script src="../../../assets/docker-compose.js" defer></script>
+<article class="texte">
+<h2>Why a compose file beats a long docker run</h2>
+<p>You can start any container with a single <code>docker run</code> command, but six months later nobody remembers the flags. A <code>compose.yaml</code> file writes them down: image, version, ports, data, settings. It lives in a folder next to the app's data, you can keep it in Git, and <code>docker compose up -d</code> brings the whole thing back exactly as it was, after a reinstall or on a new machine.</p>
+<p>The generator above writes one service with the defaults a careful self-hoster would choose. This page explains each line, so you can adapt it instead of copying blindly.</p>
+<p>Before you start, check that the Compose plugin is installed: <code>docker compose version</code> should print a version number. Note the space: <code>docker compose</code> is the current tool. The old <code>docker-compose</code> with a hyphen is the retired version 1; if a tutorial uses it, the same commands usually work with the space instead. If the command is missing, install the <code>docker-compose-plugin</code> package from Docker's own repository.</p>
+<h2>The generated file, line by line</h2>
+<pre><code>services:
+  web:
+    image: nginx:1.27-alpine
+    container_name: web
+    restart: unless-stopped
+    ports:
+      - &quot;127.0.0.1:8080:80&quot;
+    volumes:
+      - data:/usr/share/nginx/html
+
+volumes:
+  data:</code></pre>
+<ul><li><code>services:</code> lists the containers in this project. Here there is one, called <code>web</code>. The name is also how containers in the same file reach each other: another service can connect to <code>http://web:80</code>.</li><li><code>image:</code> is the image <strong>and its version tag</strong>. More on that below, because it is the line that causes the most trouble.</li><li><code>container_name:</code> gives the container a fixed name, so <code>docker logs web</code> works. Names are global on the machine: two projects can't both use <code>web</code>.</li><li><code>restart: unless-stopped</code> starts the container again after a crash or a reboot, except if you stopped it yourself.</li><li><code>ports:</code> publishes a port. The format is <code>host_address:host_port:container_port</code>. <code>127.0.0.1:8080:80</code> means "port 80 inside the container, reachable on port 8080 of this machine only".</li><li><code>volumes:</code> under the service mounts storage into the container; the top-level <code>volumes:</code> block declares the named volume so Docker creates it.</li></ul>
+<p>There is no <code>version:</code> line at the top, and that is on purpose. It is obsolete; current Compose ignores it and prints a warning.</p>
+<h2>Pin the version, never latest</h2>
+<p><code>nginx:latest</code> looks convenient, but <code>latest</code> is just a label that moves. The day the project releases a new major version, your next <code>docker compose pull</code> installs it without asking, and a database or a web app can refuse to start after a big jump. A fixed tag like <code>1.27-alpine</code> means nothing changes until you decide.</p>
+<p>To find a tag, open the image's page on Docker Hub (or GitHub Container Registry for <code>ghcr.io</code> images) and look at the Tags tab. Prefer a tag that names a version line, such as <code>1.27</code> or <code>16-alpine</code>, over a moving one like <code>stable</code>.</p>
+<p>Updating then becomes a deliberate three-step routine:</p>
+<pre><code># 1. read the release notes, then change the tag in compose.yaml
+docker compose pull
+docker compose up -d
+docker image prune</code></pre>
+<p><code>up -d</code> recreates only the containers whose image or settings changed. <code>docker image prune</code> removes the old, unused images, which otherwise pile up and fill small disks.</p>
+<h2>Ports: why 127.0.0.1 matters</h2>
+<p>This is the part that surprises most people coming from UFW. <strong>Docker writes its own firewall rules, and they bypass UFW.</strong> A port published as <code>&quot;8080:80&quot;</code> is open to your whole network, and to the internet if your router forwards it, even if <code>ufw status</code> shows no rule for 8080. Traffic to containers goes through the forwarding path, which UFW's usual rules don't cover.</p>
+<p>Publishing on <code>127.0.0.1</code> closes that hole: only programs on the server itself can reach the port. To expose the app properly, put a reverse proxy (Caddy, Nginx, Traefik) in front of it. The proxy listens on 80 and 443, handles HTTPS, and forwards requests to <code>127.0.0.1:8080</code>. Choose "the whole network" in the generator only for things that really must be reached directly, such as a DNS server on your LAN, and then think about who can reach that port.</p>
+<p>If the service doesn't need to be reached from outside Docker at all (a database used only by another container in the same file), leave the host port empty: the generator then writes no <code>ports:</code> block, and the other service still reaches it by name.</p>
+<h2>Volumes: where your data really is</h2>
+<p>Anything written inside a container is lost when the container is recreated, and <code>up -d</code> recreates containers on every update. Data that matters must live in a volume.</p>
+<p>A <strong>named volume</strong> (<code>data:/path/in/container</code>) is managed by Docker and stored under <code>/var/lib/docker/volumes/</code>. One detail trips people up: Compose prefixes the name with the project name, which is the folder name by default. If <code>compose.yaml</code> sits in <code>/srv/site</code>, the volume is really called <code>site_data</code>; <code>docker volume ls</code> shows it. To back it up without stopping to think about paths:</p>
+<pre><code>docker run --rm -v site_data:/data -v &quot;$PWD&quot;:/backup alpine tar czf /backup/site-data.tgz -C /data .</code></pre>
+<p>A <strong>bind mount</strong> (<code>./html:/usr/share/nginx/html</code>) uses a folder you choose instead. It is easier to browse and back up with your usual tools, but file ownership must match the user the app runs as inside the container. Both are fine; the generator uses a named volume because it works on the first try.</p>
+<p>The "Data folder inside the container" field must match what the image expects. The image's documentation always says which path holds its data (<code>/var/lib/postgresql/data</code>, <code>/config</code>, <code>/data</code> ...). Mount the wrong path and the app runs happily while writing your data somewhere that disappears.</p>
+<h2>Settings and secrets in .env</h2>
+<p>Variables you type in the generator go into a <code>.env</code> file next to <code>compose.yaml</code>, and the line <code>env_file: - .env</code> passes them to the container. Keep passwords and API keys there rather than in the compose file, so you can share or commit <code>compose.yaml</code> safely.</p>
+<p>Two precautions. Never commit <code>.env</code>: <code>echo .env &gt;&gt; .gitignore</code>. And lock it down with <code>chmod 600 .env</code>, since it is readable by every user on the server otherwise. Be aware too that Compose reads a file called <code>.env</code> in the project folder automatically to fill <code>${VARIABLE}</code> placeholders in <code>compose.yaml</code>; that is handy, but it means a typo in <code>.env</code> can change the file in ways that are hard to spot. <code>docker compose config</code> shows the final result with every variable filled in.</p>
+<h2>Restart policies and healthchecks</h2>
+<div class="tableau"><table><thead><tr><th>Policy</th><th>After a crash</th><th>After a reboot</th><th>After you run docker stop</th></tr></thead><tbody><tr><td><code>unless-stopped</code></td><td>restarts</td><td>restarts</td><td>stays stopped</td></tr><tr><td><code>always</code></td><td>restarts</td><td>restarts</td><td>starts again at the next reboot</td></tr><tr><td><code>on-failure</code></td><td>restarts if the exit code is not 0</td><td>no</td><td>stays stopped</td></tr><tr><td><code>no</code></td><td>no</td><td>no</td><td>stays stopped</td></tr></tbody></table></div>
+<p><code>unless-stopped</code> is the right default for home servers: services come back after a power cut, but a container you stopped on purpose stays stopped.</p>
+<p>A healthcheck runs a small command inside the container every 30 seconds, and <code>docker compose ps</code> then shows <code>healthy</code> or <code>unhealthy</code>. The command runs <strong>inside</strong> the image, so the program it calls must exist there: the default <code>wget</code> works in Alpine-based images, while many Debian-based images only ship <code>curl</code>, or neither. Note that plain Docker does not restart an unhealthy container by itself; the status is for you, for monitoring tools, and for <code>depends_on</code> with <code>condition: service_healthy</code> in multi-service files.</p>
+<h2>The everyday commands</h2>
+<p>Run these from the folder that holds <code>compose.yaml</code>: <code>docker compose config</code> checks the file and prints it fully resolved, <code>up -d</code> starts everything in the background, <code>ps</code> shows the state, and <code>logs -f web</code> follows one service's logs (Ctrl+C to stop following). <code>docker compose down</code> stops and removes the containers but keeps named volumes. **<code>docker compose down -v</code> deletes the volumes too, and your data with them.** Keep that flag for test projects.</p>
+</article>
+<aside class="produit-lie"><strong>Going further</strong> (this tool stays free): <a href="https://hermesjourney682.gumroad.com/l/rksdj" rel="noopener" hreflang="fr">Docker configuration template for a home server</a>, a paid product on Gumroad. A Docker Compose template to get a small server started. <strong>Note: it is written in French.</strong></aside>
+<aside class="produit-lie"><strong>Check your server:</strong> the free <a href="../../../en/#audit">home server audit</a> checks this setting and 24 others in about a minute, read-only, and gives you a score out of 100 (run it with <code>--lang en</code> for an English report).</aside>
+</main>
+<footer>Linux &amp; DevOps Hub: free tools for small Linux servers. Written with help from an AI and reviewed (see <a href="../../../en/about/">About</a>).</footer>
+</body>
+</html>

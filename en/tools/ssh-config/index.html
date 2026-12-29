@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SSH config file generator (~/.ssh/config) | Linux &amp; DevOps Hub</title>
+<meta name="description" content="Describe your servers (address, user, port, key, jump host) and get a ready-to-use ~/.ssh/config plus the commands to create and copy your keys. Free, runs in your browser.">
+<link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/en/tools/ssh-config/">
+<link rel="alternate" hreflang="fr" href="https://machine-hub-hermes.github.io/devops-hub/outils/ssh-config/">
+<link rel="alternate" hreflang="en" href="https://machine-hub-hermes.github.io/devops-hub/en/tools/ssh-config/">
+<link rel="alternate" hreflang="x-default" href="https://machine-hub-hermes.github.io/devops-hub/outils/ssh-config/">
+<meta property="og:locale:alternate" content="fr_FR">
+<link rel="stylesheet" href="../../../assets/style.css">
+<meta property="og:title" content="SSH config file generator (~/.ssh/config) | Linux &amp; DevOps Hub">
+<meta property="og:description" content="Describe your servers (address, user, port, key, jump host) and get a ready-to-use ~/.ssh/config plus the commands to create and copy your keys. Free, runs in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://machine-hub-hermes.github.io/devops-hub/en/tools/ssh-config/">
+<meta property="og:locale" content="en_US">
+</head>
+<body>
+<header class="site"><div><a class="nom" href="../../../en/">Linux &amp; DevOps Hub</a><nav><a href="../../../en/#tools">Tools</a> <a href="../../../en/#audit">Free audit</a> <a href="../../../en/about/">About</a> <a class="langue" href="../../../outils/ssh-config/" hreflang="fr" lang="fr">Français</a></nav></div></header>
+<main>
+<h1>SSH config file generator (~/.ssh/config)</h1>
+<p class="chapo">Describe your servers (address, user, port, key, jump host) and get a ready-to-use ~/.ssh/config plus the commands to create and copy your keys. Free, runs in your browser.</p>
+<section class="outil" aria-label="Tool"><div id="outil" data-slug="ssh-config"><noscript>This tool needs JavaScript to run in your browser.</noscript></div></section>
+<script src="../../../assets/ssh-config.js" defer></script>
+<article class="texte">
+<h2>What ~/.ssh/config is for</h2>
+<p>Typing <code>ssh -p 2222 -i ~/.ssh/id_ed25519_homelab admin@192.168.1.10</code> gets old fast. The SSH client reads a file called <code>~/.ssh/config</code> on your own computer, where you give each server a short name and its settings once. After that, <code>ssh homelab</code> is enough.</p>
+<p>The benefit goes beyond the <code>ssh</code> command. Everything built on OpenSSH reads the same file: <code>scp</code>, <code>sftp</code>, <code>rsync</code>, Git over SSH, and editors such as VS Code Remote-SSH. Define the server once and <code>rsync -a photos/ homelab:/srv/photos/</code> or <code>git clone homelab:/srv/git/notes.git</code> just work.</p>
+<p>Don't confuse it with <code>/etc/ssh/sshd_config</code>. That file configures the SSH <strong>server</strong> on the machine you connect to. <code>~/.ssh/config</code> configures the <strong>client</strong>, on the machine you type from, and needs no sudo.</p>
+<h2>The generated file, line by line</h2>
+<pre><code>Host homelab
+    HostName 192.168.1.10
+    User admin
+    Port 2222
+    IdentityFile ~/.ssh/id_ed25519_homelab
+    IdentitiesOnly yes
+
+Host *
+    ServerAliveInterval 60
+    ServerAliveCountMax 3</code></pre>
+<ul><li><code>Host homelab</code> starts a block. The word after <code>Host</code> is the alias you type. You can give several at once (<code>Host nas nas.lan</code>) or use wildcards (<code>Host 192.168.1.*</code>).</li><li><code>HostName</code> is the real address: an IP or a DNS name. Leave it out and SSH uses the alias itself as the address.</li><li><code>User</code> is the account on the server. Without it, SSH uses your local user name, which is often different.</li><li><code>Port</code> is only needed if the server doesn't listen on 22.</li><li><code>IdentityFile</code> is the private key to use for this server.</li><li><code>IdentitiesOnly yes</code> tells SSH to try <strong>only</strong> that key. Without it, SSH offers every key your agent holds, one after the other, and a server that allows few attempts replies "Too many authentication failures" before it reaches the right one.</li><li><code>ServerAliveInterval 60</code> sends a small keep-alive message every 60 seconds when the session is idle, and <code>ServerAliveCountMax 3</code> gives up after three unanswered ones. That stops home routers from silently dropping idle sessions, and makes a dead connection fail after about three minutes instead of hanging.</li></ul>
+<h2>Why the order of blocks matters</h2>
+<p>For each setting, SSH uses the <strong>first</strong> value it finds, reading the file from top to bottom and checking every block whose <code>Host</code> pattern matches. That is why the generator always puts <code>Host *</code> last: it holds defaults for every server, and anything set in a specific block above it wins. Put <code>Host *</code> with <code>User root</code> at the top and it would override the <code>User</code> of every server below it.</p>
+<p>When a connection doesn't behave the way you expect, ask SSH what it actually decided: <code>ssh -G homelab</code> prints the final settings for that alias without connecting. For the connection itself, <code>ssh -v homelab</code> shows which keys are offered and why the server refuses them.</p>
+<h2>Jump hosts with ProxyJump</h2>
+<p>Sometimes the machine you want isn't reachable directly: a NAS on your home network when you are away, or a server that only accepts connections from a bastion. <code>ProxyJump</code> sends the connection through another host first.</p>
+<pre><code>Host nas
+    HostName 192.168.1.20
+    ProxyJump homelab</code></pre>
+<p><code>ssh nas</code> now connects to <code>homelab</code>, then from there to <code>192.168.1.20</code>, end to end encrypted: the jump host never sees your session in clear, and your private key never leaves your computer. In the generator, type the short name of another host from your list in the "Go through another host" field; the tool checks that the name exists and isn't the host itself. Both hops need your key, so copy it to the jump host and to the final server.</p>
+<h2>Creating and installing the keys</h2>
+<p>The commands under the config file cover the whole setup. For each key, they run:</p>
+<pre><code>ssh-keygen -t ed25519 -C &quot;homelab&quot; -f ~/.ssh/id_ed25519_homelab
+ssh-copy-id -i ~/.ssh/id_ed25519_homelab.pub homelab</code></pre>
+<p><code>ssh-keygen</code> creates a key pair: the private key (no extension) stays on your computer, the public key (<code>.pub</code>) is the one you hand out. Ed25519 keys are short, fast and supported by every OpenSSH from the last decade. When it asks for a passphrase, set one: a stolen laptop then doesn't hand over your servers. Add the key to your agent with <code>ssh-add ~/.ssh/id_ed25519_homelab</code> so you type the passphrase once per session.</p>
+<p><code>ssh-copy-id</code> logs in with your password one last time and appends the public key to <code>~/.ssh/authorized_keys</code> on the server. Because it uses the alias, it already knows the user, port and address from your config. Run <code>ssh homelab</code> afterwards: if it doesn't ask for the account password (a passphrase prompt for your key is fine), the key works.</p>
+<p>One key per server, as the generator suggests, is a good habit: if one key leaks, you remove it from one server. One key for everything is also acceptable for a small home setup; just use the same <code>IdentityFile</code> in each block, and the tool only writes the key commands once.</p>
+<h2>Permissions: the silent failure</h2>
+<p>SSH refuses a config file that other users could change, and a private key that other users could read. A config file with loose permissions produces "Bad owner or permissions on ~/.ssh/config"; a private key that is too open is ignored with a warning about an "unprotected private key file". The commands set everything correctly:</p>
+<pre><code>chmod 700 ~/.ssh
+chmod 600 ~/.ssh/config ~/.ssh/id_ed25519_homelab</code></pre>
+<p>The same rules apply on the server side: <code>~/.ssh</code> at 700 and <code>authorized_keys</code> at 600, owned by the user. <code>ssh-copy-id</code> takes care of that for you.</p>
+<h2>On Windows</h2>
+<p>Windows 10 and 11 include the OpenSSH client, and it reads the same format from <code>C:\Users\&lt;you&gt;\.ssh\config</code>. The generated file works as is, <code>~/.ssh/...</code> paths included. The one thing missing is <code>ssh-copy-id</code>. To install a public key from PowerShell:</p>
+<pre><code>type $env:USERPROFILE\.ssh\id_ed25519_homelab.pub | ssh homelab &quot;mkdir -p ~/.ssh &amp;&amp; cat &gt;&gt; ~/.ssh/authorized_keys &amp;&amp; chmod 600 ~/.ssh/authorized_keys&quot;</code></pre>
+<h2>Once keys work, turn off passwords</h2>
+<p>With key login tested on every account you use, you can stop the server from accepting passwords at all, which ends password-guessing attacks. In <code>/etc/ssh/sshd_config</code> on the server, set <code>PasswordAuthentication no</code> and <code>PermitRootLogin no</code>. Check the syntax with <code>sudo sshd -t</code>, then apply with <code>sudo systemctl reload ssh</code>, keeping your current session open until a new login succeeds.</p>
+<p>Watch for one trap on Ubuntu and cloud images: files in <code>/etc/ssh/sshd_config.d/</code> are read first, and on the server side too the first value wins. A leftover <code>50-cloud-init.conf</code> containing <code>PasswordAuthentication yes</code> silently overrides your change. <code>sudo sshd -T | grep -i passwordauthentication</code> shows the value the server really uses.</p>
+</article>
+<aside class="produit-lie"><strong>Going further</strong> (this tool stays free): <a href="https://hermesjourney682.gumroad.com/l/ubnoyo" rel="noopener" hreflang="fr">Practical guide: home Linux server (security and automation)</a>, a paid product on Gumroad. A PDF guide to install, secure and automate a small Linux server, with a setup script, a cheat sheet and a Docker Compose example. <strong>Note: it is written in French.</strong></aside>
+<aside class="produit-lie"><strong>Check your server:</strong> the free <a href="../../../en/#audit">home server audit</a> checks this setting and 24 others in about a minute, read-only, and gives you a score out of 100 (run it with <code>--lang en</code> for an English report).</aside>
+</main>
+<footer>Linux &amp; DevOps Hub: free tools for small Linux servers. Written with help from an AI and reviewed (see <a href="../../../en/about/">About</a>).</footer>
+</body>
+</html>

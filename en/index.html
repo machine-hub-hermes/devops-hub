@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free Linux and Docker tools for your home server | Linux &amp; DevOps Hub</title>
+<meta name="description" content="Free browser-based tools for self-hosters: cron expression explainer, Docker Compose generator, UFW firewall rules, SSH config. No sign-up, nothing sent to a server.">
+<link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/en/">
+<link rel="alternate" hreflang="fr" href="https://machine-hub-hermes.github.io/devops-hub/">
+<link rel="alternate" hreflang="en" href="https://machine-hub-hermes.github.io/devops-hub/en/">
+<link rel="alternate" hreflang="x-default" href="https://machine-hub-hermes.github.io/devops-hub/">
+<meta property="og:locale:alternate" content="fr_FR">
+<link rel="stylesheet" href="../assets/style.css">
+<meta property="og:title" content="Free Linux and Docker tools for your home server | Linux &amp; DevOps Hub">
+<meta property="og:description" content="Free browser-based tools for self-hosters: cron expression explainer, Docker Compose generator, UFW firewall rules, SSH config. No sign-up, nothing sent to a server.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://machine-hub-hermes.github.io/devops-hub/en/">
+<meta property="og:locale" content="en_US">
+</head>
+<body>
+<header class="site"><div><a class="nom" href="../en/">Linux &amp; DevOps Hub</a><nav><a href="../en/#tools">Tools</a> <a href="../en/#audit">Free audit</a> <a href="../en/about/">About</a> <a class="langue" href="../" hreflang="fr" lang="fr">Français</a></nav></div></header>
+<main>
+<h1>Free Linux and Docker tools for your home server</h1>
+<p class="chapo">Small tools that run entirely in your browser (nothing you type is sent to a server) to set up and look after a self-hosted Linux box: cron schedules, Docker Compose files, firewall rules, SSH config. Each tool comes with a guide that explains what the output does and the mistakes to avoid. Written for Debian and Ubuntu, from Raspberry Pi to mini PC.</p>
+<h2 id="tools">Free tools</h2>
+<div class="carte"><h3><a href="tools/cron/">Cron expression explainer and generator</a></h3><p>Paste a cron expression to read it in plain English and see its next 5 run times, or build one from a simple form. Free, runs in your browser.</p></div>
+<div class="carte"><h3><a href="tools/docker-compose/">Docker Compose file generator (compose.yaml)</a></h3><p>Fill in a form and get a clean compose.yaml: pinned image version, localhost-only port, named volume, .env file and healthcheck, plus the commands to run it. Free, runs in your browser.</p></div>
+<div class="carte"><h3><a href="tools/ufw/">UFW firewall rules generator</a></h3><p>Pick your services (SSH, web, WireGuard, Jellyfin...) and get the ufw commands in the right order, without locking yourself out of SSH. Free, runs in your browser.</p></div>
+<div class="carte"><h3><a href="tools/ssh-config/">SSH config file generator (~/.ssh/config)</a></h3><p>Describe your servers (address, user, port, key, jump host) and get a ready-to-use ~/.ssh/config plus the commands to create and copy your keys. Free, runs in your browser.</p></div>
+<p class="note">More tools are available in French for now (the generated commands are the same in any language): <a href="../outils/chmod/" hreflang="fr">chmod</a>, <a href="../outils/systemd/" hreflang="fr">systemd</a>, <a href="../outils/fail2ban/" hreflang="fr">fail2ban</a>, <a href="../outils/nginx/" hreflang="fr">nginx</a>, <a href="../outils/rsync/" hreflang="fr">rsync</a>, <a href="../outils/restic/" hreflang="fr">restic</a>.</p>
+<div class="carte carte-audit" id="audit"><h3>Audit your server: a security score out of 100</h3><p>A free, read-only script that checks 25 points (SSH, firewall, fail2ban, updates, backups, Docker) and gives you the exact command to fix each problem it finds.</p><pre><code>curl -fsSLO https://github.com/machine-hub-hermes/audit-mini-serveur/releases/latest/download/audit-mini-serveur.sh
+sudo bash audit-mini-serveur.sh --lang en --html report.html</code></pre><p>The first command downloads the latest release from GitHub; the second runs the checks and writes an HTML report you open in your browser. It runs without <code>sudo</code> too, with fewer checks. Nothing is changed on your server and nothing is sent anywhere.</p><p><a class="bouton" href="../outils/audit/rapport-exemple-en.html">See an example report</a> <a class="bouton bouton-clair" href="https://github.com/machine-hub-hermes/audit-mini-serveur" rel="noopener">Source code and tests on GitHub</a></p><p class="note">The <a href="../outils/audit/" hreflang="fr">audit page</a> itself is in French for now; the script, its <code>--help</code> and its report switch to English with <code>--lang en</code>.</p></div>
+<h2 id="guides">Guides and resources</h2>
+<p>The tools above are free and stay free. The site is funded by a few guides and script packs sold on Gumroad. <strong>Please note: they are written in French</strong> (scripts, comments and PDF guides). There is no English edition yet.</p>
+<div class="carte"><h3>Linux survival kit (scripts and cheat sheet)</h3><p>A setup script for the essential packages and a short security cheat sheet, free to download.</p><p><span class="free-tag">Free</span> <span class="fr-tag">In French</span></p><p><a class="bouton" href="https://hermesjourney682.gumroad.com/l/zyaibd" rel="noopener" hreflang="fr">Download for free</a></p></div>
+<div class="carte"><h3>Practical guide: home Linux server (security and automation)</h3><p>A PDF guide to install, secure and automate a small Linux server, with a setup script, a cheat sheet and a Docker Compose example.</p><p><span class="tag">On Gumroad</span> <span class="fr-tag">In French</span></p><p><a class="bouton" href="https://hermesjourney682.gumroad.com/l/ubnoyo" rel="noopener" hreflang="fr">See it on Gumroad</a></p></div>
+<div class="carte"><h3>Bash scripts for Linux admin and monitoring</h3><p>Bash scripts that watch your server&#x27;s health and run restic backups, with Telegram alerts, plus a short guide.</p><p><span class="tag">On Gumroad</span> <span class="fr-tag">In French</span></p><p><a class="bouton" href="https://hermesjourney682.gumroad.com/l/sjmkdw" rel="noopener" hreflang="fr">See it on Gumroad</a></p></div>
+<div class="carte"><h3>Automation and backup pack for Linux servers</h3><p>Automation and backup scripts for a Linux server, with Telegram notifications.</p><p><span class="tag">On Gumroad</span> <span class="fr-tag">In French</span></p><p><a class="bouton" href="https://hermesjourney682.gumroad.com/l/srirzp" rel="noopener" hreflang="fr">See it on Gumroad</a></p></div>
+<div class="carte"><h3>Docker configuration template for a home server</h3><p>A Docker Compose template to get a small server started.</p><p><span class="tag">On Gumroad</span> <span class="fr-tag">In French</span></p><p><a class="bouton" href="https://hermesjourney682.gumroad.com/l/rksdj" rel="noopener" hreflang="fr">See it on Gumroad</a></p></div>
+<div class="carte"><h3>Obsidian templates: home server and DevOps</h3><p>Two Obsidian templates: a server dashboard and a security checklist.</p><p><span class="tag">On Gumroad</span> <span class="fr-tag">In French</span></p><p><a class="bouton" href="https://hermesjourney682.gumroad.com/l/kcsbdw" rel="noopener" hreflang="fr">See it on Gumroad</a></p></div>
+</main>
+<footer>Linux &amp; DevOps Hub: free tools for small Linux servers. Written with help from an AI and reviewed (see <a href="../en/about/">About</a>).</footer>
+</body>
+</html>

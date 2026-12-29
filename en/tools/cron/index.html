@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cron expression explainer and generator | Linux &amp; DevOps Hub</title>
+<meta name="description" content="Paste a cron expression to read it in plain English and see its next 5 run times, or build one from a simple form. Free, runs in your browser.">
+<link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/en/tools/cron/">
+<link rel="alternate" hreflang="fr" href="https://machine-hub-hermes.github.io/devops-hub/outils/cron/">
+<link rel="alternate" hreflang="en" href="https://machine-hub-hermes.github.io/devops-hub/en/tools/cron/">
+<link rel="alternate" hreflang="x-default" href="https://machine-hub-hermes.github.io/devops-hub/outils/cron/">
+<meta property="og:locale:alternate" content="fr_FR">
+<link rel="stylesheet" href="../../../assets/style.css">
+<meta property="og:title" content="Cron expression explainer and generator | Linux &amp; DevOps Hub">
+<meta property="og:description" content="Paste a cron expression to read it in plain English and see its next 5 run times, or build one from a simple form. Free, runs in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://machine-hub-hermes.github.io/devops-hub/en/tools/cron/">
+<meta property="og:locale" content="en_US">
+</head>
+<body>
+<header class="site"><div><a class="nom" href="../../../en/">Linux &amp; DevOps Hub</a><nav><a href="../../../en/#tools">Tools</a> <a href="../../../en/#audit">Free audit</a> <a href="../../../en/about/">About</a> <a class="langue" href="../../../outils/cron/" hreflang="fr" lang="fr">Français</a></nav></div></header>
+<main>
+<h1>Cron expression explainer and generator</h1>
+<p class="chapo">Paste a cron expression to read it in plain English and see its next 5 run times, or build one from a simple form. Free, runs in your browser.</p>
+<section class="outil" aria-label="Tool"><div id="outil" data-slug="cron"><noscript>This tool needs JavaScript to run in your browser.</noscript></div></section>
+<script src="../../../assets/cron.js" defer></script>
+<article class="texte">
+<h2>What cron does, and where your jobs live</h2>
+<p>Cron is the scheduler that ships with almost every Linux distribution, Debian and Ubuntu included. A small background service wakes up every minute, reads the schedules you gave it, and starts the matching commands. That is all it does, which is why it is still the quickest way to run a backup at night, prune old logs every week or restart a flaky container every morning.</p>
+<p>Most people only need their own user crontab. Open it with <code>crontab -e</code> (the first time, it asks which editor you want; pick nano if you are unsure), add one line per job, save and quit. <code>crontab -l</code> shows what is installed. Jobs that need root go in root's crontab: <code>sudo crontab -e</code>.</p>
+<p>There are two other places you will meet on a server, and their format is slightly different:</p>
+<ul><li><code>/etc/crontab</code> and files in <code>/etc/cron.d/</code> have an <strong>extra sixth field, the user name</strong>, between the schedule and the command: <code>0 3 * * * root /usr/local/bin/backup.sh</code>. Copy a line from a tutorial into the wrong file and cron will try to run a command called <code>root</code>.</li><li><code>/etc/cron.daily/</code>, <code>/etc/cron.weekly/</code> and friends hold plain scripts with no schedule at all; the system runs them once a day or week. File names there must not contain a dot, so <code>backup.sh</code> is silently ignored while <code>backup</code> runs.</li></ul>
+<p>The tool above only handles the five schedule fields, so paste the schedule, not the user name or the command.</p>
+<h2>The five fields</h2>
+<p>A cron line reads left to right: minute, hour, day of month, month, day of week, then the command.</p>
+<div class="tableau"><table><thead><tr><th>Field</th><th>Allowed values</th><th>Example</th><th>Meaning of the example</th></tr></thead><tbody><tr><td>Minute</td><td>0 to 59</td><td><code>*/15</code></td><td>every 15 minutes</td></tr><tr><td>Hour</td><td>0 to 23</td><td><code>3</code></td><td>at 3 am (24-hour clock)</td></tr><tr><td>Day of month</td><td>1 to 31</td><td><code>1,15</code></td><td>on the 1st and the 15th</td></tr><tr><td>Month</td><td>1 to 12 or jan to dec</td><td><code>6-8</code></td><td>June to August</td></tr><tr><td>Day of week</td><td>0 to 7 or sun to sat</td><td><code>1-5</code></td><td>Monday to Friday (0 and 7 are both Sunday)</td></tr></tbody></table></div>
+<p>Four characters cover everything else. <code>*</code> means "every value". A comma builds a list (<code>1,15</code>). A hyphen gives a range (<code>9-17</code>). A slash adds a step: <code>*/10</code> in the minute field is 0, 10, 20, 30, 40, 50, and <code>0-30/10</code> is 0, 10, 20, 30. Three-letter English names work for months and days, in any case: <code>mon-fri</code> and <code>MON-FRI</code> are the same.</p>
+<h2>Six schedules you will actually use</h2>
+<pre><code>*/5 * * * * /usr/local/bin/check-disk.sh</code></pre>
+<p>Every five minutes, on minutes 0, 5, 10 and so on. Good for small health checks.</p>
+<pre><code>0 3 * * * /usr/local/bin/backup.sh</code></pre>
+<p>Every day at 03:00. Pick a quiet hour for heavy jobs, and spread several heavy jobs out (03:00, 03:30, 04:00) so they don't fight over the disk.</p>
+<pre><code>30 2 * * 1 /usr/local/bin/weekly-report.sh</code></pre>
+<p>Every Monday at 02:30.</p>
+<pre><code>0 0 1 * * /usr/local/bin/rotate-archives.sh</code></pre>
+<p>At midnight on the first day of each month.</p>
+<pre><code>0 */6 * * * docker compose -f /srv/app/compose.yaml pull</code></pre>
+<p>Every six hours, on the hour: 00:00, 06:00, 12:00, 18:00.</p>
+<pre><code>@reboot /usr/local/bin/mount-usb.sh</code></pre>
+<p>Once, each time the machine boots. The other shortcuts are <code>@hourly</code>, <code>@daily</code> (same as <code>@midnight</code>), <code>@weekly</code>, <code>@monthly</code> and <code>@yearly</code> (same as <code>@annually</code>). The tool decodes all of them.</p>
+<h2>The mistakes that make a job "not run"</h2>
+<p><strong>The two day fields are combined with OR.</strong> If you fill in both the day of month and the day of week, cron runs the job when either one matches. <code>0 9 13 * 5</code> does not mean "Friday the 13th"; it means "every 13th, and also every Friday". The tool spells this out when it sees it. If you really need both conditions, schedule on one field and test the other in the command: <code>0 9 13 * * [ &quot;$(date +\%u)&quot; = 5 ] &amp;&amp; /usr/local/bin/job.sh</code>.</p>
+<p><strong>Steps restart every hour, day or month.</strong> <code>*/7</code> in the minute field gives 0, 7, 14 ... 56, then 0 again, so there is a 4-minute gap at the top of each hour. A step is "every N within the field", not "every N since the last run". If you need a true fixed interval, use a step that divides evenly (5, 10, 15, 20, 30) or a systemd timer with <code>OnUnitActiveSec</code>.</p>
+<p><strong>The 31st doesn't exist every month.</strong> <code>0 0 31 * *</code> runs only seven times a year. For "last day of the month", run on days 28 to 31 and test whether tomorrow is the 1st: <code>0 23 28-31 * * [ &quot;$(date -d tomorrow +\%d)&quot; = 01 ] &amp;&amp; /usr/local/bin/month-end.sh</code>.</p>
+<p>**<code>%</code> has a special meaning.** In a crontab, an unescaped <code>%</code> ends the command and turns the rest into standard input. That breaks every <code>date +%F</code> copied from a terminal. Write <code>\%</code> instead, as in the examples above, or move the command into a script.</p>
+<p><strong>Cron has an almost empty environment.</strong> Jobs run with a minimal <code>PATH</code> (often just <code>/usr/bin:/bin</code>), <code>/bin/sh</code> instead of bash, and none of your <code>.bashrc</code>. A command that works in your terminal can fail in cron because it can't find <code>docker</code>, <code>node</code> or a script in <code>/usr/local/sbin</code>. Use full paths, or set the path at the top of the crontab: <code>PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin</code>. To reproduce cron's environment by hand, run your command with <code>env -i /bin/sh -c &#x27;your command&#x27;</code>.</p>
+<p><strong>Time zone and daylight saving.</strong> Cron uses the server's time zone, which may not be yours: check with <code>timedatectl</code> and change it with <code>sudo timedatectl set-timezone Europe/London</code> (or whatever applies), then restart cron. The next-run dates in the tool use your browser's time zone, so they can differ from the server by a few hours. Jobs scheduled between 01:00 and 03:00 can be skipped or behave oddly on the nights the clocks change; keep important jobs outside that window, or run the server in UTC.</p>
+<h2>See what your jobs are doing</h2>
+<p>By default, cron tries to email a job's output to its owner, and on most home servers there is no mail system, so the output simply disappears. Send it to a log file instead:</p>
+<pre><code>0 3 * * * /usr/local/bin/backup.sh &gt;&gt; /var/log/backup.log 2&gt;&amp;1</code></pre>
+<p><code>&gt;&gt;</code> appends, and <code>2&gt;&amp;1</code> keeps the error messages too. To check that cron actually started a job, look at the system log: <code>grep CRON /var/log/syslog</code> on Ubuntu, or <code>journalctl -u cron --since today</code> on Debian and Ubuntu alike. If the job shows up there but did nothing, the problem is the command, not the schedule; the log file above will tell you why.</p>
+<h2>Two habits worth adopting</h2>
+<p>Stop long jobs from piling up. If a backup takes longer than its interval, a second copy starts on top of the first. <code>flock</code> prevents that with one word: <code>flock -n /tmp/backup.lock /usr/local/bin/backup.sh</code> skips the run if the previous one still holds the lock.</p>
+<p>Write down why each line exists. A crontab accepts comments that start with <code>#</code>. Six months from now, <code># nightly restic backup to the USB disk, see /srv/backup/README</code> will save you a search.</p>
+<p>When a job needs more than this (retries, logging to the journal, catching up after the machine was off), a systemd timer is the better tool. For everything else, a cron line checked with the tool above is hard to beat.</p>
+</article>
+<aside class="produit-lie"><strong>Going further</strong> (this tool stays free): <a href="https://hermesjourney682.gumroad.com/l/sjmkdw" rel="noopener" hreflang="fr">Bash scripts for Linux admin and monitoring</a>, a paid product on Gumroad. Bash scripts that watch your server&#x27;s health and run restic backups, with Telegram alerts, plus a short guide. <strong>Note: it is written in French.</strong></aside>
+</main>
+<footer>Linux &amp; DevOps Hub: free tools for small Linux servers. Written with help from an AI and reviewed (see <a href="../../../en/about/">About</a>).</footer>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UFW firewall rules generator | Linux &amp; DevOps Hub</title>
+<meta name="description" content="Pick your services (SSH, web, WireGuard, Jellyfin...) and get the ufw commands in the right order, without locking yourself out of SSH. Free, runs in your browser.">
+<link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/en/tools/ufw/">
+<link rel="alternate" hreflang="fr" href="https://machine-hub-hermes.github.io/devops-hub/outils/ufw/">
+<link rel="alternate" hreflang="en" href="https://machine-hub-hermes.github.io/devops-hub/en/tools/ufw/">
+<link rel="alternate" hreflang="x-default" href="https://machine-hub-hermes.github.io/devops-hub/outils/ufw/">
+<meta property="og:locale:alternate" content="fr_FR">
+<link rel="stylesheet" href="../../../assets/style.css">
+<meta property="og:title" content="UFW firewall rules generator | Linux &amp; DevOps Hub">
+<meta property="og:description" content="Pick your services (SSH, web, WireGuard, Jellyfin...) and get the ufw commands in the right order, without locking yourself out of SSH. Free, runs in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://machine-hub-hermes.github.io/devops-hub/en/tools/ufw/">
+<meta property="og:locale" content="en_US">
+</head>
+<body>
+<header class="site"><div><a class="nom" href="../../../en/">Linux &amp; DevOps Hub</a><nav><a href="../../../en/#tools">Tools</a> <a href="../../../en/#audit">Free audit</a> <a href="../../../en/about/">About</a> <a class="langue" href="../../../outils/ufw/" hreflang="fr" lang="fr">Français</a></nav></div></header>
+<main>
+<h1>UFW firewall rules generator</h1>
+<p class="chapo">Pick your services (SSH, web, WireGuard, Jellyfin...) and get the ufw commands in the right order, without locking yourself out of SSH. Free, runs in your browser.</p>
+<section class="outil" aria-label="Tool"><div id="outil" data-slug="ufw"><noscript>This tool needs JavaScript to run in your browser.</noscript></div></section>
+<script src="../../../assets/ufw.js" defer></script>
+<article class="texte">
+<h2>UFW in one paragraph</h2>
+<p>UFW, the "Uncomplicated Firewall", is a friendly front end to the Linux kernel firewall. Instead of writing nftables or iptables rules by hand, you say <code>sudo ufw allow 443/tcp</code> and UFW writes the low-level rules for you, for both IPv4 and IPv6. Ubuntu ships it installed but switched off; on Debian, install it with <code>sudo apt install ufw</code>. The generator above produces the full sequence of commands for a typical home server, in an order that won't cut you off.</p>
+<h2>The safe order of operations</h2>
+<p>A firewall that blocks everything by default is exactly what you want, until you enable it over SSH without an SSH rule and the session freezes. The commands the tool writes always follow the same order:</p>
+<ol><li><code>sudo ufw default deny incoming</code> and <code>sudo ufw default allow outgoing</code>: nothing gets in unless a rule allows it, and the server can still reach the internet for updates.</li><li>The SSH rule, <strong>before</strong> anything is switched on.</li><li>The rules for your other services.</li><li><code>sudo ufw enable</code>, then <code>sudo ufw status verbose</code> to read back what is active.</li></ol>
+<p>The defaults and rules are saved as you type them, but nothing is enforced until step 4. Before you run it, open a second SSH session to the server and leave it alone. If a mistake locks out new connections, the session that is already open usually survives, and you can fix the rule from there. If you do lose access completely, you need a keyboard and screen on the machine (or your VPS provider's web console) to run <code>sudo ufw disable</code>.</p>
+<h2>SSH: allow, limit, or local only</h2>
+<p>The tool offers to <strong>rate-limit</strong> SSH, and it is worth ticking. <code>sudo ufw limit 22/tcp</code> allows the port but blocks, for a while, any address that opens 6 or more connections in 30 seconds. That slows down the password-guessing bots that hit every public server, without bothering you. It doesn't replace key-only logins or fail2ban, but it costs nothing.</p>
+<p>If you changed the SSH port in <code>/etc/ssh/sshd_config</code>, type the new number in the "SSH port" field. When you move SSH to a new port on a live server, do it in this order: allow the new port, restart SSH (<code>sudo systemctl restart ssh</code>; on Ubuntu 22.10 and later, where SSH is socket-activated, run <code>sudo systemctl daemon-reload</code> then <code>sudo systemctl restart ssh.socket</code>), check that you can log in on the new port from another terminal, and only then delete the rule for port 22.</p>
+<p>If the server never needs to be reached from outside your home (you connect through a VPN such as WireGuard or Tailscale), set SSH to "local network only". The rule then becomes <code>sudo ufw limit from 192.168.1.0/24 to any port 22 proto tcp</code>, and SSH is invisible from the internet.</p>
+<h2>"From anywhere" or "local network only"</h2>
+<p>Each service in the table has an access setting. "From anywhere" writes a short rule such as <code>sudo ufw allow 443/tcp</code>. "Local network only" writes <code>sudo ufw allow from 192.168.1.0/24 to any port 445 proto tcp</code>, which only accepts connections from addresses in your LAN.</p>
+<p>The tool pre-selects sensible defaults: web, HTTPS and WireGuard from anywhere, because they are designed to face the internet; file sharing, media servers, Home Assistant, Syncthing, DNS and Cockpit on the local network only, because none of them should be exposed directly. If you want to reach Jellyfin or Home Assistant from outside, the safer routes are a VPN or a reverse proxy with HTTPS on port 443, not an open 8096 or 8123.</p>
+<p>To find your local network, run <code>ip a</code> on the server and look for your main interface. An address written <code>192.168.1.50/24</code> belongs to the network <code>192.168.1.0/24</code>; <code>10.0.0.12/24</code> belongs to <code>10.0.0.0/24</code>. Many home routers use <code>192.168.0.0/24</code> or <code>192.168.1.0/24</code>, but check rather than guess, or the "local" rules will quietly match nothing.</p>
+<p>One detail on IPv6: a LAN rule written with an IPv4 range only applies to IPv4. Rules without a source, such as <code>allow 443/tcp</code>, are created for IPv6 too, as long as <code>IPV6=yes</code> is set in <code>/etc/default/ufw</code> (the default).</p>
+<h2>The ports behind each service</h2>
+<div class="tableau"><table><thead><tr><th>Service</th><th>Port(s)</th><th>Why</th></tr></thead><tbody><tr><td>SSH</td><td>22/tcp</td><td>remote shell; change it if you moved SSH</td></tr><tr><td>HTTP / HTTPS</td><td>80/tcp, 443/tcp</td><td>web server or reverse proxy; 80 is needed for Let's Encrypt HTTP checks and redirects</td></tr><tr><td>DNS</td><td>53 tcp and udp</td><td>AdGuard Home or Pi-hole answering your LAN</td></tr><tr><td>WireGuard</td><td>51820/udp</td><td>VPN; WireGuard only uses UDP</td></tr><tr><td>Samba</td><td>445/tcp</td><td>Windows and macOS file sharing; the old 137-139 ports only matter for legacy network browsing</td></tr><tr><td>Jellyfin</td><td>8096/tcp</td><td>web interface and streaming</td></tr><tr><td>Home Assistant</td><td>8123/tcp</td><td>web interface</td></tr><tr><td>Syncthing</td><td>22000 tcp and udp, 21027/udp</td><td>file sync, plus local discovery</td></tr><tr><td>Cockpit</td><td>9090/tcp</td><td>web admin console</td></tr></tbody></table></div>
+<p>For anything else, use the custom rule. A single port like <code>8080</code> or a range like <code>6000:6007</code> both work; a range must be either tcp or udp, because UFW refuses ranges without a protocol.</p>
+<h2>The Docker exception</h2>
+<p>This is the most common surprise. <strong>Ports published by Docker bypass UFW.</strong> Docker inserts its own firewall rules for container traffic, which is redirected and forwarded to the container before UFW's rules for the server itself ever see it. A container started with <code>-p 8080:80</code>, or <code>&quot;8080:80&quot;</code> in a compose file, is reachable from your network even if <code>ufw status</code> lists no rule for 8080, and blocking it with <code>ufw deny 8080</code> does nothing.</p>
+<p>The simple fix is to publish container ports on the loopback address only, <code>127.0.0.1:8080:80</code>, and let a reverse proxy on 80/443 (the ports UFW does control, if the proxy runs on the host) forward traffic to them. The <a href="../docker-compose/" rel="noopener">Docker Compose generator</a> on this site does that by default.</p>
+<h2>Checking, changing, deleting</h2>
+<p><code>sudo ufw status verbose</code> shows the defaults and every rule. To test from another machine on your network, <code>nc -zv 192.168.1.50 22</code> reports whether a port answers; a port you didn't allow should time out.</p>
+<p>Rules are deleted by number. Run <code>sudo ufw status numbered</code>, then <code>sudo ufw delete 3</code>. Numbers shift after each deletion, so list them again before deleting a second rule. You can also delete by repeating the rule with <code>delete</code> in front: <code>sudo ufw delete allow 8096/tcp</code>.</p>
+<p>To see what the firewall blocks, turn on logging with <code>sudo ufw logging low</code> and read <code>/var/log/ufw.log</code> (or <code>sudo journalctl -k | grep UFW</code> on systems without rsyslog). Expect a steady stream of blocked probes on any machine that faces the internet: that is normal background noise, and the reason the default is "deny".</p>
+<p>If everything is in a tangle, <code>sudo ufw reset</code> disables the firewall and removes all rules, so you can start again from the generator's output. Do it from a local console or with your SSH rule ready to retype.</p>
+</article>
+<aside class="produit-lie"><strong>Going further</strong> (this tool stays free): <a href="https://hermesjourney682.gumroad.com/l/ubnoyo" rel="noopener" hreflang="fr">Practical guide: home Linux server (security and automation)</a>, a paid product on Gumroad. A PDF guide to install, secure and automate a small Linux server, with a setup script, a cheat sheet and a Docker Compose example. <strong>Note: it is written in French.</strong></aside>
+<aside class="produit-lie"><strong>Check your server:</strong> the free <a href="../../../en/#audit">home server audit</a> checks this setting and 24 others in about a minute, read-only, and gives you a score out of 100 (run it with <code>--lang en</code> for an English report).</aside>
+</main>
+<footer>Linux &amp; DevOps Hub: free tools for small Linux servers. Written with help from an AI and reviewed (see <a href="../../../en/about/">About</a>).</footer>
+</body>
+</html>

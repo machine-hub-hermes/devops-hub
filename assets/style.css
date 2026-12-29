@@ -39,3 +39,5 @@ section.outil { background: #fff; border: 1px solid var(--bord); border-radius: 
 .outil .jours label { display: inline-block; font-weight: 400; margin-right: 12px; }
 .outil .ligne { margin: 6px 0; }
 .outil ul.prochaines { margin: 6px 0 6px 0; }
+header.site nav a.langue { font-weight: 600; margin-right: 0; }
+.fr-tag { background: #fff8c5; color: #6a5300; padding: 2px 8px; border-radius: 12px; font-size: .85em; }
