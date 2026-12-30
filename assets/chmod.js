@@ -222,6 +222,7 @@
   function citer(nom, langue) {
     var n = String(nom || "").trim();
     if (n === "") { n = tx(langue).cibleDefaut; }
+    if (n.charAt(0) === "-") { n = "./" + n; }  // sinon chmod lirait « -rf » comme une option
     if (/^[A-Za-z0-9_.\/~-]+$/.test(n)) { return n; }
     return "'" + n.replace(/'/g, "'\\''") + "'";
   }

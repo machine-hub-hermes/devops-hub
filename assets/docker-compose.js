@@ -9,7 +9,8 @@
     fr: {
       redemarrages: [["unless-stopped", "unless-stopped (recommandé)"], ["always", "always"], ["on-failure", "on-failure"], ["no", "no (jamais)"]],
       volumeDefaut: "donnees",
-      service: "Le nom du service doit être en minuscules, chiffres, tirets ou soulignés (exemple : web).",
+      service: "Le nom du service doit faire au moins 2 caractères : minuscules, chiffres, tirets ou soulignés (exemple : web).",
+      avDollar: "Une valeur du .env contient $ ou # : Docker Compose peut la modifier (variable ou commentaire). Entourez-la d'apostrophes, par exemple MDP='a$b#c'.",
       image: "Le nom de l'image est invalide (exemple : nginx ou ghcr.io/utilisateur/projet).",
       tagVide: "Indiquez la version de l'image (exemple : 1.27-alpine). Une version fixe évite les mauvaises surprises à la mise à jour.",
       latest: "N'utilisez pas « latest » : elle change sans prévenir. Indiquez un numéro de version précis.",
@@ -44,7 +45,8 @@
     en: {
       redemarrages: [["unless-stopped", "unless-stopped (recommended)"], ["always", "always"], ["on-failure", "on-failure"], ["no", "no (never)"]],
       volumeDefaut: "data",
-      service: "The service name must use lowercase letters, digits, hyphens or underscores (for example: web).",
+      service: "The service name needs at least 2 characters: lowercase letters, digits, hyphens or underscores (for example: web).",
+      avDollar: "A value in .env contains $ or #: Docker Compose may change it (variable or comment). Wrap it in single quotes, for example PASSWORD='a$b#c'.",
       image: "The image name is not valid (for example: nginx or ghcr.io/user/project).",
       tagVide: "Enter the image version (for example: 1.27-alpine). A pinned version means no surprise upgrades.",
       latest: "Don't use \"latest\": it changes without warning. Pin an exact version number instead.",
@@ -102,7 +104,8 @@
   function valider(o, langue) {
     var T = tx(langue);
     var e = [];
-    if (!/^[a-z0-9][a-z0-9_-]*$/.test(String(o.service).trim())) { e.push(T.service); }
+    // 2 caractères au moins : Docker refuse un container_name d'une seule lettre.
+    if (!/^[a-z0-9][a-z0-9_-]+$/.test(String(o.service).trim())) { e.push(T.service); }
     if (!/^[a-z0-9][a-z0-9._\/-]*$/.test(String(o.image).trim())) { e.push(T.image); }
     var tag = String(o.tag).trim();
     if (tag === "") {
@@ -118,7 +121,7 @@
     }
     if (String(o.volume).trim() !== "") {
       if (!/^[a-z0-9][a-z0-9_-]*$/.test(String(o.volume).trim())) { e.push(T.volume); }
-      if (!/^\/[A-Za-z0-9_.\/-]*$/.test(String(o.cheminVolume).trim())) { e.push(T.chemin); }
+      if (!/^\/[A-Za-z0-9_.\/-]*[A-Za-z0-9_.-][A-Za-z0-9_.\/-]*$/.test(String(o.cheminVolume).trim())) { e.push(T.chemin); }  // pas « / » seul
     }
     String(o.environnement).split("\n").forEach(function (l, i) {
       var t = l.trim();
@@ -133,6 +136,7 @@
     var a = [];
     if (String(o.portHote).trim() !== "" && o.exposition !== "local") { a.push(T.avTout); }
     if (lignesEnv(o).length) { a.push(T.avEnv); }
+    if (lignesEnv(o).some(function (l) { var v = l.slice(l.indexOf("=") + 1); return !/^'.*'$/.test(v) && /\$|\s#/.test(v); })) { a.push(T.avDollar); }
     if (o.healthcheck) { a.push(T.avSante); }
     a.push(T.avVersion);
     return a;
@@ -302,6 +306,7 @@
     texte("commandeSante", T.lSante);
 
     var erreurs = el("div", "resultat erreur");
+    erreurs.setAttribute("role", "status");  // lu par les lecteurs d'écran quand une erreur apparaît
     var sortie = el("div", null);
     bloc.appendChild(erreurs);
     bloc.appendChild(sortie);

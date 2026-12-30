@@ -146,6 +146,8 @@
     return "multi";
   }
   function pasDe(c) { return parseInt(c.texte.slice(2), 10); }
+  // */7 en minutes = 0, 7, ... 56 puis 0 : l'écart n'est pas toujours de 7. Seuls les pas qui divisent 60 (ou 24) sont réguliers.
+  function irregulier(c) { return (c.total === 60 || c.total === 24) && c.total % pasDe(c) !== 0; }
 
   /* ---------- phrases : une grammaire par langue, même découpage ---------- */
 
@@ -155,12 +157,16 @@
     reboot: "Une seule fois, au démarrage de la machine (à chaque redémarrage).",
     tousLesJours: "tous les jours",
     effaceJour: /^(chaque minute|toutes les )/,
+    repart: function (c, unite) {
+      return irregulier(c) ? " (" + unite + " " + listeFr(c.valeurs.map(String)) + " : le compte repart de 0 chaque " +
+        (unite === "minutes" ? "heure" : "jour") + ")" : "";
+    },
     horaire: function (mi, he) {
-      var tm = typeChamp(mi), th = typeChamp(he), m, h1, h2;
+      var tm = typeChamp(mi), th = typeChamp(he), m, h1, h2, R = PHRASES.fr.repart;
       if (tm === "valeur" && th === "valeur") { return "à " + pad(he.valeurs[0]) + ":" + pad(mi.valeurs[0]); }
       if (tm === "tout" && th === "tout") { return "chaque minute"; }
       if (th === "tout") {
-        if (tm === "pas") { return "toutes les " + pasDe(mi) + " minutes"; }
+        if (tm === "pas") { return "toutes les " + pasDe(mi) + " minutes" + R(mi, "minutes"); }
         if (tm === "valeur") {
           return mi.valeurs[0] === 0 ? "toutes les heures pile" : "à la minute " + mi.valeurs[0] + " de chaque heure";
         }
@@ -169,7 +175,7 @@
       if (tm === "valeur") {
         m = mi.valeurs[0];
         if (th === "pas") {
-          return m === 0 ? "toutes les " + pasDe(he) + " heures pile" : "toutes les " + pasDe(he) + " heures, à la minute " + m;
+          return (m === 0 ? "toutes les " + pasDe(he) + " heures pile" : "toutes les " + pasDe(he) + " heures, à la minute " + m) + R(he, "heures");
         }
         if (consecutif(he.valeurs)) {
           h1 = he.valeurs[0];
@@ -180,7 +186,7 @@
         return "à " + listeFr(he.valeurs.map(function (h) { return pad(h) + ":" + pad(m); }));
       }
       var debut = tm === "tout" ? "chaque minute" :
-        tm === "pas" ? "toutes les " + pasDe(mi) + " minutes" : "aux minutes " + listeFr(mi.valeurs.map(String));
+        tm === "pas" ? "toutes les " + pasDe(mi) + " minutes" + R(mi, "minutes") : "aux minutes " + listeFr(mi.valeurs.map(String));
       var heures;
       if (th === "valeur") {
         heures = "entre " + pad(he.valeurs[0]) + ":00 et " + pad(he.valeurs[0]) + ":59";
@@ -219,12 +225,16 @@
     reboot: "Once, when the machine starts (after every reboot).",
     tousLesJours: "every day",
     effaceJour: /^every |every hour/,
+    repart: function (c, unite) {
+      return irregulier(c) ? " (" + unite + " " + listeEn(c.valeurs.map(String)) + ": the count restarts at 0 every " +
+        (unite === "minutes" ? "hour" : "day") + ")" : "";
+    },
     horaire: function (mi, he) {
-      var tm = typeChamp(mi), th = typeChamp(he), m, h1, h2;
+      var tm = typeChamp(mi), th = typeChamp(he), m, h1, h2, R = PHRASES.en.repart;
       if (tm === "valeur" && th === "valeur") { return "at " + pad(he.valeurs[0]) + ":" + pad(mi.valeurs[0]); }
       if (tm === "tout" && th === "tout") { return "every minute"; }
       if (th === "tout") {
-        if (tm === "pas") { return "every " + pasDe(mi) + " minutes"; }
+        if (tm === "pas") { return "every " + pasDe(mi) + " minutes" + R(mi, "minutes"); }
         if (tm === "valeur") {
           return mi.valeurs[0] === 0 ? "every hour, on the hour" : "at " + mi.valeurs[0] + " minutes past every hour";
         }
@@ -233,7 +243,7 @@
       if (tm === "valeur") {
         m = mi.valeurs[0];
         if (th === "pas") {
-          return m === 0 ? "every " + pasDe(he) + " hours, on the hour" : "every " + pasDe(he) + " hours, at " + m + " minutes past the hour";
+          return (m === 0 ? "every " + pasDe(he) + " hours, on the hour" : "every " + pasDe(he) + " hours, at " + m + " minutes past the hour") + R(he, "hours");
         }
         if (consecutif(he.valeurs)) {
           h1 = he.valeurs[0];
@@ -244,7 +254,7 @@
         return "at " + listeEn(he.valeurs.map(function (h) { return pad(h) + ":" + pad(m); }));
       }
       var debut = tm === "tout" ? "every minute" :
-        tm === "pas" ? "every " + pasDe(mi) + " minutes" : "at minutes " + listeEn(mi.valeurs.map(String));
+        tm === "pas" ? "every " + pasDe(mi) + " minutes" + R(mi, "minutes") : "at minutes " + listeEn(mi.valeurs.map(String));
       var heures;
       if (th === "valeur") {
         heures = "between " + pad(he.valeurs[0]) + ":00 and " + pad(he.valeurs[0]) + ":59";
@@ -282,6 +292,8 @@
   function decrireJours(dm, ds, P) {
     var td = typeChamp(dm), ts = typeChamp(ds);
     if (td === "tout" && ts === "tout") { return P.tousLesJours; }
+    // Deux champs renseignés (sans *) = OU : si l'un couvre tous les jours (1-31, 0-6, 1-7), la commande tourne chaque jour.
+    if (!dm.etoile && !ds.etoile && (td === "tout" || ts === "tout")) { return P.tousLesJours; }
     var txtD = td === "tout" ? "" : P.jourMois(dm);
     var txtS = ts === "tout" ? "" : P.jourSemaine(ds);
     if (!txtD) { return txtS; }

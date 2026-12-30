@@ -104,7 +104,7 @@
 
   function regle(port, proto, portee, cidr, limiter) {
     var verbe = limiter ? "limit" : "allow";
-    var p = String(port).trim();
+    var p = String(port).trim().replace(/\d+/g, function (n) { return String(parseInt(n, 10)); });  // 0022 -> 22
     if (portee === "lan") {
       return "sudo ufw " + verbe + " from " + String(cidr).trim() + " to any port " + p + (proto === "both" ? "" : " proto " + proto);
     }
@@ -281,6 +281,7 @@
     bloc.appendChild(lignePerso);
 
     var erreurs = el("div", "resultat erreur");
+    erreurs.setAttribute("role", "status");  // lu par les lecteurs d'écran quand une erreur apparaît
     var sortie = el("div", null);
     bloc.appendChild(erreurs);
     bloc.appendChild(sortie);

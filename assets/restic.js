@@ -104,13 +104,14 @@
   function valider(o, langue) {
     var T = tx(langue);
     var e = [];
-    var depot = String(o.depot).trim();
+    var depot = String(o.depot).trim().replace(/(.)\/+$/, "$1");  // /mnt/x/ = /mnt/x pour la comparaison
     if (!RE_CHEMIN.test(depot) || depot === "/") {
       e.push(T.eDepot);
     }
     var dossiers = lignes(o.dossiers);
     if (dossiers.length === 0) { e.push(T.eAucunDossier); }
     dossiers.forEach(function (d) {
+      d = d.replace(/(.)\/+$/, "$1");
       if (!RE_CHEMIN.test(d)) {
         e.push(T.eDossier(d));
       } else if (RE_CHEMIN.test(depot) && (d === "/" || depot === d || depot.indexOf(d + "/") === 0)) {
@@ -193,8 +194,9 @@
   function commandesRestauration(o, langue) {
     var cible = tx(langue).cibleTest;
     var base = "sudo restic --repo " + String(o.depot).trim() + " --password-file " + String(o.fichierMdp).trim();
+    // --include : un seul dossier, pour ne pas remplir /tmp (souvent en mémoire vive) avec toute la sauvegarde.
     return [base + " snapshots",
-            base + " restore latest --target " + cible,
+            base + " restore latest --target " + cible + " --include " + lignes(o.dossiers)[0],
             "sudo ls " + cible,
             base + " check"].join("\n") + "\n";
   }
@@ -281,6 +283,7 @@
     texte("nom", T.lNom);
 
     var erreurs = el("div", "resultat erreur");
+    erreurs.setAttribute("role", "status");  // lu par les lecteurs d'écran quand une erreur apparaît
     var sortie = el("div", null);
     bloc.appendChild(erreurs);
     bloc.appendChild(sortie);

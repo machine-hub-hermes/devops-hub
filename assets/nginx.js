@@ -96,7 +96,7 @@
     }
     ds.forEach(function (d) {
       if (!domaineValide(d)) { e.push(T.eDomaine(d)); }
-      else if (o.https && d.indexOf(".") < 0) { e.push(T.eHttps(d)); }
+      else if (o.https && (d.indexOf(".") < 0 || /^[\d.]+$/.test(d))) { e.push(T.eHttps(d)); }  // certbot --nginx : pas d'adresse IP
     });
     if (!hoteValide(o.hote)) { e.push(T.eHote); }
     if (!portValide(o.port)) { e.push(T.ePort); }
@@ -243,6 +243,7 @@
     texte("tailleMax", T.lTaille, T.aTaille);
 
     var erreurs = el("div", "resultat erreur");
+    erreurs.setAttribute("role", "status");  // lu par les lecteurs d'écran quand une erreur apparaît
     var sortie = el("div", null);
     bloc.appendChild(erreurs);
     bloc.appendChild(sortie);

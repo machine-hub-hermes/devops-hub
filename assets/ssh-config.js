@@ -17,6 +17,7 @@
       port: "le port doit être un nombre entre 1 et 65535.",
       cle: "le chemin de la clé ne doit pas contenir d'espace (exemple : ~/.ssh/id_ed25519_maison).",
       luiMeme: "un hôte ne peut pas servir de rebond pour lui-même.",
+      boucle: "les rebonds (ProxyJump) forment une boucle : un hôte finit par passer par lui-même.",
       rebond: function (r) { return "le rebond « " + r + " » doit être le nom court d'un autre hôte de la liste."; },
       alive: "L'intervalle de maintien de connexion doit être un nombre de secondes entre 1 et 3600 (60 conseillé), ou rester vide.",
       avDroits: "Les droits comptent : ssh ignore une clé ou un fichier config lisible par d'autres. Lancez chmod 700 ~/.ssh puis chmod 600 sur la clé privée et sur config.",
@@ -51,6 +52,7 @@
       port: "the port must be a number between 1 and 65535.",
       cle: "the key path must not contain spaces (for example: ~/.ssh/id_ed25519_homelab).",
       luiMeme: "a host can't be its own jump host.",
+      boucle: "the jump hosts (ProxyJump) form a loop: a host ends up going through itself.",
       rebond: function (r) { return "the jump host \"" + r + "\" must be the short name of another host in the list."; },
       alive: "The keep-alive interval must be a number of seconds between 1 and 3600 (60 works well), or left empty.",
       avDroits: "Permissions matter: ssh ignores a key or config file that other users can read. Run chmod 700 ~/.ssh, then chmod 600 on the private key and on config.",
@@ -102,13 +104,14 @@
       } else {
         aliases[a] = true;
       }
-      if (!/^[A-Za-z0-9._:-]+$/.test(String(h.hostname).trim())) { e.push(n + T.hostname); }
+      // Premier caractère sans « - » : ssh pourrait le lire comme une option.
+      if (!/^[A-Za-z0-9:][A-Za-z0-9._:-]*$/.test(String(h.hostname).trim())) { e.push(n + T.hostname); }
       var u = String(h.user).trim();
       if (u !== "" && !/^[A-Za-z_][A-Za-z0-9._-]*$/.test(u)) { e.push(n + T.user); }
       var p = String(h.port).trim();
       if (p !== "" && (!/^\d{1,5}$/.test(p) || parseInt(p, 10) < 1 || parseInt(p, 10) > 65535)) { e.push(n + T.port); }
       var c = String(h.cle).trim();
-      if (c !== "" && !/^[A-Za-z0-9_.\/~@+-]+$/.test(c)) { e.push(n + T.cle); }
+      if (c !== "" && !/^[A-Za-z0-9_.\/~@+][A-Za-z0-9_.\/~@+-]*$/.test(c)) { e.push(n + T.cle); }  // pas de « - » en tête (option)
     });
     o.hotes.forEach(function (h, i) {
       var r = String(h.rebond).trim();
@@ -116,6 +119,17 @@
       var n = T.hote(i + 1);
       if (r === String(h.alias).trim()) { e.push(n + T.luiMeme); }
       else if (!aliases[r]) { e.push(n + T.rebond(r)); }
+    });
+    // A passe par B qui passe par A : ssh tournerait en rond.
+    var vers = {};
+    o.hotes.forEach(function (h) { vers[String(h.alias).trim()] = String(h.rebond).trim(); });
+    o.hotes.forEach(function (h, i) {
+      var depart = String(h.alias).trim(), x = vers[depart], k;
+      if (x === depart) { return; }  // déjà signalé (luiMeme)
+      for (k = 0; x && k < o.hotes.length; k++) {
+        if (x === depart) { e.push(T.hote(i + 1) + T.boucle); return; }
+        x = vers[x];
+      }
     });
     var al = String(o.alive).trim();
     if (al !== "" && (!/^\d+$/.test(al) || parseInt(al, 10) < 1 || parseInt(al, 10) > 3600)) { e.push(T.alive); }
@@ -268,6 +282,7 @@
     caseCle.addEventListener("change", rafraichir);
 
     var erreurs = el("div", "resultat erreur");
+    erreurs.setAttribute("role", "status");  // lu par les lecteurs d'écran quand une erreur apparaît
     var sortie = el("div", null);
     bloc.appendChild(erreurs);
     bloc.appendChild(sortie);

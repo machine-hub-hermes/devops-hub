@@ -347,7 +347,7 @@
     for (i = 1; i <= 4; i++) { if (parseInt(m[i], 10) > 255) { return false; } }
     return parseInt(m[5], 10) <= 32;
   }
-  function ifaceValide(i) { return /^[A-Za-z0-9._-]{1,15}$/.test(String(i).trim()); }
+  function ifaceValide(i) { return /^[A-Za-z0-9][A-Za-z0-9._-]{0,14}$/.test(String(i).trim()); }  // pas de « - » en tête : iptables le lirait comme une option
 
   function validerLan(cidr, iface, langue) {
     var T = tx(langue), e = [];
@@ -420,7 +420,7 @@
     lab.setAttribute("for", "dp-entree");
     var zone = document.createElement("textarea");
     zone.id = "dp-entree"; zone.rows = 9; zone.spellcheck = false; zone.value = EXEMPLE_PS;
-    zone.style.width = "100%"; zone.style.fontFamily = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"; zone.style.fontSize = ".85em";
+    zone.style.width = "100%"; zone.style.fontFamily = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"; zone.setAttribute("wrap", "off");  // 16 px (CSS commun) : pas de zoom iPhone ; les colonnes de docker ps défilent au lieu de se replier
     bloc.appendChild(lab); bloc.appendChild(zone);
     bloc.appendChild(el("p", "note", T.aEntree));
     var ligne = el("div", "ligne");

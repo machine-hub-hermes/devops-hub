@@ -37,6 +37,7 @@
       avEssai: "Mode simulation : rien n'est copié. Une fois le résultat vérifié, décochez la simulation pour copier réellement.",
       avBarre: "La source se termine par une barre oblique : le CONTENU du dossier est copié directement dans la destination.",
       avSansBarre: "La source ne se termine pas par une barre oblique : le dossier lui-même est copié DANS la destination, qui reçoit un sous-dossier du même nom.",
+      avDedans: "La destination est à l'intérieur de la source : chaque copie recopierait aussi les copies précédentes. Choisissez une destination en dehors, ou excluez-la (--exclude).",
       avSauvegarde: "rsync n'est pas une sauvegarde : il n'a pas d'historique, et une suppression ou une erreur est recopiée à l'identique. Pour un historique, utilisez restic.",
       copier: "Copier", copie: " Copié.", copieKo: " Copie impossible : sélectionnez le texte à la main.",
       copieAbs: " Copie automatique indisponible : sélectionnez le texte à la main.",
@@ -69,6 +70,7 @@
       avEssai: "Simulation mode: nothing is copied. Once the output looks right, untick the simulation to copy for real.",
       avBarre: "The source ends with a slash: the CONTENTS of the folder are copied straight into the destination.",
       avSansBarre: "The source doesn't end with a slash: the folder itself is copied INTO the destination, which gets a subfolder with the same name.",
+      avDedans: "The destination is inside the source: every run would also copy the previous copies. Pick a destination outside it, or exclude it (--exclude).",
       avSauvegarde: "rsync is not a backup: it keeps no history, so a deletion or a mistake is copied over as is. For history, use restic.",
       copier: "Copy", copie: " Copied.", copieKo: " Couldn't copy: select the text by hand.",
       copieAbs: " Clipboard not available: select the text by hand.",
@@ -142,13 +144,17 @@
     if (o.essai && !pourCron) { p.push("--dry-run"); }
     if (String(o.portSsh).trim() !== "") { p.push("-e"); p.push(citer("ssh -p " + String(o.portSsh).trim())); }
     exclusions(o).forEach(function (x) { p.push("--exclude=" + citer(x)); });
-    p.push(citer(String(o.source).trim()));
-    p.push(citer(String(o.destination).trim()));
+    p.push(citer(sansTiret(String(o.source).trim())));
+    p.push(citer(sansTiret(String(o.destination).trim())));
     return p.join(" ");
   }
 
+  // Un chemin qui commence par « - » serait lu comme une option par rsync.
+  function sansTiret(s) { return s.charAt(0) === "-" ? "./" + s : s; }
+
+  // Dans une crontab, « % » non échappé devient un saut de ligne (même entre apostrophes).
   function crontab(o, langue) {
-    return "0 2 * * * " + commande(o, true) + " >> " + tx(langue).journal + " 2>&1";
+    return "0 2 * * * " + commande(o, true).replace(/%/g, "\\%") + " >> " + tx(langue).journal + " 2>&1";
   }
 
   function explications(o, langue) {
@@ -171,6 +177,10 @@
     }
     if (o.essai) {
       a.push(T.avEssai);
+    }
+    var d = String(o.destination).trim().replace(/\/+$/, "");
+    if (s !== "" && !estDistant(s) && !estDistant(d) && d.indexOf(s.replace(/\/+$/, "") + "/") === 0) {
+      a.push(T.avDedans);
     }
     if (/\/$/.test(s)) {
       a.push(T.avBarre);
@@ -271,6 +281,7 @@
     z.addEventListener("input", rafraichir);
 
     var erreurs = el("div", "resultat erreur");
+    erreurs.setAttribute("role", "status");  // lu par les lecteurs d'écran quand une erreur apparaît
     var sortie = el("div", null);
     bloc.appendChild(erreurs);
     bloc.appendChild(sortie);

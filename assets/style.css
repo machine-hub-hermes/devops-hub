@@ -26,6 +26,13 @@ th { background: #f6f8fa; }
 .bouton-clair { background: #fff; color: var(--bleu); border: 1px solid var(--bleu); }
 .carte-audit { border-left: 5px solid #1a7f37; }
 .produit-lie { background: #f6f8fa; border: 1px solid var(--bord); border-radius: 6px; padding: 14px 18px; margin-top: 34px; }
+.parcours h2 { font-size: 1.15em; margin: 4px 0 6px; }
+.parcours ol { padding-left: 22px; margin: 8px 0; }
+.parcours li { margin: 10px 0; }
+.parcours .note { margin: 8px 0 0; font-size: .92em; }
+.parcours-tete { margin-bottom: 4px; }
+ol.parcours-accueil { margin-top: 0; padding-left: 22px; }
+.carte-kit { border-left: 5px solid #22863a; }
 .voisins { margin-top: 34px; border-top: 1px solid var(--bord); padding-top: 8px; }
 .voisins h2 { font-size: 1.1em; margin: 10px 0 6px; }
 .voisins ul { margin: 0; padding-left: 20px; }
@@ -34,10 +41,13 @@ th { background: #f6f8fa; }
 section.outil { background: #fff; border: 1px solid var(--bord); border-radius: 8px; padding: 14px 20px 18px; margin: 18px 0; }
 .outil-bloc + .outil-bloc { border-top: 1px solid var(--bord); margin-top: 22px; padding-top: 4px; }
 .outil label { display: block; font-weight: 600; margin: 10px 0 4px; }
-.outil input[type=text], .outil input[type=number], .outil input[type=time], .outil select { font-size: 1em; padding: 7px 9px; border: 1px solid #b6bcc3; border-radius: 5px; max-width: 100%; }
+.outil input[type=text], .outil input[type=number], .outil input[type=time], .outil select, .outil textarea { font-size: 16px; padding: 7px 9px; border: 1px solid #b6bcc3; border-radius: 5px; max-width: 100%; }
 .outil input.champ-code { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 1.15em; }
-.outil button { font-size: .92em; padding: 5px 10px; margin: 4px 6px 4px 0; border: 1px solid #b6bcc3; border-radius: 5px; background: #f6f8fa; cursor: pointer; }
+.outil button { font-size: .95em; min-height: 36px; padding: 6px 12px; margin: 4px 6px 4px 0; border: 1px solid #b6bcc3; border-radius: 5px; background: #f6f8fa; color: #222; cursor: pointer; }
 .outil button:hover { background: #e9eef3; }
+.outil input[type=checkbox] { width: 1.15em; height: 1.15em; vertical-align: -0.2em; }
+.outil :focus-visible { outline: 3px solid var(--bleu); outline-offset: 2px; }
+.outil td input[type=checkbox] { margin: 4px; }
 .resultat { font-size: 1.1em; font-weight: 600; padding: 10px 12px; margin: 12px 0; border-left: 4px solid #22863a; background: #f0fff4; }
 .resultat.erreur { border-color: #cb2431; background: #fff5f5; }
 .outil .jours label { display: inline-block; font-weight: 400; margin-right: 12px; }

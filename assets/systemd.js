@@ -25,6 +25,7 @@
       avRoot: "Sans ligne User= (ou avec root), le service s'exécute en administrateur : préférez un utilisateur dédié aux droits limités.",
       avSimple: "Avec un timer, Type=oneshot convient mieux à un script qui se termine : systemd attend la fin avant de relancer.",
       avOneshot: "Un service Type=oneshot sans timer s'exécute une fois au démarrage puis s'arrête : c'est voulu ?",
+      avPourcent: "Le signe % a un sens spécial dans systemd (%h, %n...) : pour un % ordinaire, par exemple dans date +%F, écrivez %% dans le fichier.",
       descTimer: "Minuteur : ",
       c1: "# 1. Créer le ou les fichiers (collez le contenu affiché ci-dessus)",
       c2: "# 2. Faire relire les fichiers par systemd, puis activer",
@@ -70,6 +71,7 @@
       avRoot: "Without a User= line (or with root), the service runs as the administrator: a dedicated user with limited rights is safer.",
       avSimple: "With a timer, Type=oneshot suits a script that finishes: systemd waits for it to end before the next run.",
       avOneshot: "A Type=oneshot service without a timer runs once at boot and then stops: is that what you want?",
+      avPourcent: "The % sign means something special to systemd (%h, %n...): for a plain %, for example in date +%F, write %% in the file.",
       descTimer: "Timer: ",
       c1: "# 1. Create the file(s) (paste the content shown above)",
       c2: "# 2. Make systemd reload its files, then enable",
@@ -129,6 +131,7 @@
       return h ? "*-*-* " + h : null;
     }
     if (o.frequence === "minutes") {
+      if (!/^\d{1,2}$/.test(String(o.minutes).trim())) { return null; }
       n = parseInt(o.minutes, 10);
       return (n >= 1 && n <= 59) ? "*:0/" + n : null;
     }
@@ -138,11 +141,11 @@
     }
     if (o.frequence === "mensuel") {
       h = heureValide(o.heure);
-      j = parseInt(o.jourMois, 10);
+      j = /^\d{1,2}$/.test(String(o.jourMois).trim()) ? parseInt(o.jourMois, 10) : 0;
       return (h && j >= 1 && j <= 28) ? "*-*-" + pad(j) + " " + h : null;
     }
     var c = String(o.calendrier || "").trim();
-    return c !== "" ? c : null;
+    return (c !== "" && !/[\r\n]/.test(c)) ? c : null;
   }
 
   function valider(o, langue) {
@@ -163,7 +166,7 @@
     if (String(o.utilisateur).trim() !== "" && !/^[a-z_][a-z0-9_-]*\$?$/.test(String(o.utilisateur).trim())) {
       e.push(T.eUtilisateur);
     }
-    if (String(o.dossier).trim() !== "" && String(o.dossier).trim().charAt(0) !== "/") {
+    if (String(o.dossier).trim() !== "" && (String(o.dossier).trim().charAt(0) !== "/" || /[\r\n]/.test(String(o.dossier).trim()))) {
       e.push(T.eDossier);
     }
     if (o.type === "oneshot" && o.redemarrage === "always") {
@@ -198,6 +201,9 @@
     }
     if (!o.timer && o.type === "oneshot") {
       a.push(T.avOneshot);
+    }
+    if (/%/.test(String(o.commande) + String(o.environnement || "") + String(o.description) + String(o.dossier))) {
+      a.push(T.avPourcent);
     }
     return a;
   }
@@ -379,6 +385,7 @@
     var dAlea = ajouterTexte("delaiAleatoire", T.lAlea, "", T.aAlea);
 
     var erreurs = el("div", "resultat erreur");
+    erreurs.setAttribute("role", "status");  // lu par les lecteurs d'écran quand une erreur apparaît
     var sortie = el("div", null);
     bloc.appendChild(erreurs);
     bloc.appendChild(sortie);

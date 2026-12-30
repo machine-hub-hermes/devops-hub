@@ -91,8 +91,18 @@
       return m[5] === undefined || parseInt(m[5], 10) <= 32;
     }
     m = /^([0-9a-fA-F:]+)(?:\/(\d{1,3}))?$/.exec(a);
-    if (m && m[1].indexOf(":") >= 0) { return m[2] === undefined || parseInt(m[2], 10) <= 128; }
-    return false;
+    if (!m || !ipv6Valide(m[1])) { return false; }
+    return m[2] === undefined || parseInt(m[2], 10) <= 128;
+  }
+
+  // 8 groupes de 1 à 4 chiffres hexadécimaux, ou moins avec un seul « :: ».
+  function ipv6Valide(s) {
+    var deux = s.split("::");
+    if (deux.length > 2) { return false; }
+    var groupes = function (x) { return x === "" ? [] : x.split(":"); };
+    var g = groupes(deux[0]).concat(deux.length === 2 ? groupes(deux[1]) : []);
+    if (!g.every(function (x) { return /^[0-9a-fA-F]{1,4}$/.test(x); })) { return false; }
+    return deux.length === 2 ? g.length <= 7 : g.length === 8;
   }
 
   function adresses(texte) {
@@ -161,6 +171,7 @@
       l.push("");
       l.push("[nginx-http-auth]");
       l.push("enabled = true");
+      l.push("backend = auto");  // lit /var/log/nginx/error.log, même si un défaut du système impose systemd
     }
     return l.join("\n") + "\n";
   }
@@ -278,6 +289,7 @@
     coche("nginx", T.lNginx, d0.nginx);
 
     var erreurs = el("div", "resultat erreur");
+    erreurs.setAttribute("role", "status");  // lu par les lecteurs d'écran quand une erreur apparaît
     var sortie = el("div", null);
     bloc.appendChild(erreurs);
     bloc.appendChild(sortie);
