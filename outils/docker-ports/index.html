@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docker passe-t-il à travers mon pare-feu ? Vérificateur de ports exposés | Linux &amp; DevOps Hub</title>
+<meta name="description" content="Collez la sortie de docker ps ou votre compose.yaml : l&#x27;outil liste les ports ouverts à tout le réseau malgré UFW et écrit la correction (127.0.0.1, règles DOCKER-USER). Gratuit, dans votre navigateur.">
+<link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/outils/docker-ports/">
+<link rel="alternate" hreflang="fr" href="https://machine-hub-hermes.github.io/devops-hub/outils/docker-ports/">
+<link rel="alternate" hreflang="en" href="https://machine-hub-hermes.github.io/devops-hub/en/tools/docker-ports/">
+<link rel="alternate" hreflang="x-default" href="https://machine-hub-hermes.github.io/devops-hub/outils/docker-ports/">
+<meta property="og:locale:alternate" content="en_US">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Docker passe-t-il à travers mon pare-feu ? Vérificateur de ports exposés","description":"Collez la sortie de docker ps ou votre compose.yaml : l'outil liste les ports ouverts à tout le réseau malgré UFW et écrit la correction (127.0.0.1, règles DOCKER-USER). Gratuit, dans votre navigateur.","url":"https://machine-hub-hermes.github.io/devops-hub/outils/docker-ports/","inLanguage":"fr","applicationCategory":"DeveloperApplication","operatingSystem":"Tous (navigateur web)","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Accueil","item":"https://machine-hub-hermes.github.io/devops-hub/"},{"@type":"ListItem","position":2,"name":"Docker passe-t-il à travers mon pare-feu ? Vérificateur de ports exposés","item":"https://machine-hub-hermes.github.io/devops-hub/outils/docker-ports/"}]}</script>
+<link rel="stylesheet" href="../../assets/style.css">
+<meta property="og:title" content="Docker passe-t-il à travers mon pare-feu ? Vérificateur de ports exposés | Linux &amp; DevOps Hub">
+<meta property="og:description" content="Collez la sortie de docker ps ou votre compose.yaml : l&#x27;outil liste les ports ouverts à tout le réseau malgré UFW et écrit la correction (127.0.0.1, règles DOCKER-USER). Gratuit, dans votre navigateur.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://machine-hub-hermes.github.io/devops-hub/outils/docker-ports/">
+<meta property="og:locale" content="fr_FR">
+</head>
+<body>
+<header class="site"><div><a class="nom" href="../../">Linux &amp; DevOps Hub</a><nav><a href="../../#outils">Outils</a> <a href="../../outils/audit/">Audit gratuit</a> <a href="../../annuaire/">Annuaire</a> <a href="../../a-propos/">À propos</a> <a class="langue" href="../../en/tools/docker-ports/" hreflang="en" lang="en">English</a></nav></div></header>
+<main>
+<h1>Docker passe-t-il à travers mon pare-feu ? Vérificateur de ports exposés</h1>
+<p class="chapo">Collez la sortie de docker ps ou votre compose.yaml : l&#x27;outil liste les ports ouverts à tout le réseau malgré UFW et écrit la correction (127.0.0.1, règles DOCKER-USER). Gratuit, dans votre navigateur.</p>
+<section class="outil" aria-label="Outil"><div id="outil" data-slug="docker-ports"><noscript>Cet outil a besoin de JavaScript pour fonctionner dans votre navigateur.</noscript></div></section>
+<script src="../../assets/docker-ports.js" defer></script>
+<article class="texte">
+<h2>Pourquoi Docker passe devant UFW</h2>
+<p>Vous avez activé UFW, fermé tout ce qui n'est pas SSH, et <code>sudo ufw status</code> affiche une liste courte et rassurante. Pourtant, Jellyfin, Uptime Kuma ou la base de données de votre application répondent depuis n'importe quel appareil du réseau. Ce n'est pas une panne d'UFW : c'est le fonctionnement normal de Docker.</p>
+<p>Quand un fichier <code>compose.yaml</code> contient <code>ports: - &quot;8080:80&quot;</code>, Docker écrit lui-même des règles réseau (iptables) qui redirigent le port 8080 du serveur vers le conteneur. Cette redirection a lieu avant le filtrage d'UFW, et le trafic redirigé passe par un autre chemin (la chaîne FORWARD) que celui qu'UFW surveille (la chaîne INPUT). Résultat : UFW ne voit jamais ces connexions. La documentation de Docker le dit en toutes lettres : les ports publiés contournent les règles d'UFW.</p>
+<p>L'outil ci-dessus fait le tri à votre place. Collez la sortie de <code>docker ps</code> (ce qui tourne vraiment) ou votre <code>compose.yaml</code> (ce qui tournera) : il liste chaque port publié, dit s'il est ouvert à tout le réseau et écrit la ligne corrigée. Rien n'est envoyé : l'analyse se fait dans votre navigateur.</p>
+<h2>Lire le résultat</h2>
+<p>Chaque port reçoit un verdict :</p>
+<div class="tableau"><table><thead><tr><th>Verdict</th><th>Ce que ça veut dire</th></tr></thead><tbody><tr><td>Ouvert à tout le réseau</td><td>Publié sur <code>0.0.0.0</code> (IPv4) ou <code>[::]</code> (IPv6), ou sans adresse dans le compose. Tout appareil qui joint le serveur joint aussi ce port, quoi que dise UFW.</td></tr><tr><td>Normal pour un proxy web</td><td>Ports 80 et 443 ouverts à tout le réseau. C'est l'entrée habituelle de Caddy, Nginx ou Traefik : vérifiez seulement que c'est bien votre proxy qui les occupe.</td></tr><tr><td>Publié sur une seule adresse</td><td>Par exemple <code>192.168.1.10:9000:9000</code>. Le port n'écoute que sur cette adresse. C'est souvent voulu, mais UFW ne le filtre toujours pas.</td></tr><tr><td>Local seulement</td><td>Publié sur <code>127.0.0.1</code> ou <code>::1</code> : seul le serveur lui-même (et un proxy installé dessus) peut l'ouvrir. C'est le réglage sûr.</td></tr><tr><td>Adresse dans une variable</td><td>Écrit <code>${BIND_IP}:9000:9000</code>. La valeur vient de votre fichier <code>.env</code> ; <code>docker compose config</code> l'affiche.</td></tr></tbody></table></div>
+<p>Sur un serveur à la maison, « tout le réseau » veut d'abord dire votre réseau local : le téléphone d'un invité sur le Wi-Fi, un objet connecté mal protégé. Si votre box redirige ce port vers le serveur, c'est Internet entier. Et en IPv6 il n'y a pas de traduction d'adresse : seul le pare-feu de la box vous protège, selon le modèle et ses réglages. Sur un VPS loué, c'est Internet directement.</p>
+<h2>Corriger : trois solutions</h2>
+<p><strong>1. Publier sur 127.0.0.1 (la solution par défaut).</strong> Mettez l'adresse locale devant le port, puis recréez le conteneur :</p>
+<pre><code>services:
+  uptime-kuma:
+    image: louislam/uptime-kuma:1.23.16
+    ports:
+      - &quot;127.0.0.1:3001:3001&quot;</code></pre>
+<pre><code>docker compose up -d
+docker ps --format &#x27;{{.Names}}  {{.Ports}}&#x27;</code></pre>
+<p>La seconde commande doit afficher <code>127.0.0.1:3001-&gt;3001/tcp</code>. Pour ouvrir le service depuis vos autres appareils, placez un reverse proxy devant (le <a href="../nginx/" rel="noopener">générateur de reverse proxy Nginx</a> écrit sa configuration) : seul le proxy écoute sur 80 et 443, et il décide qui passe. Le <a href="../docker-compose/" rel="noopener">générateur de compose.yaml</a> écrit d'ailleurs tous ses ports en <code>127.0.0.1</code> par défaut.</p>
+<p><strong>2. Publier sur l'adresse du serveur dans votre réseau local.</strong> <code>- &quot;192.168.1.10:8096:8096&quot;</code> limite l'écoute à cette adresse. C'est simple, mais le conteneur refusera de démarrer si l'adresse du serveur change : réservez-la dans votre box (bail DHCP fixe). Et le port reste joignable par tout le réseau local, sans filtrage par UFW.</p>
+<p><strong>3. Garder le port ouvert et filtrer dans la chaîne DOCKER-USER.</strong> Docker crée une chaîne iptables nommée DOCKER-USER, lue avant ses propres règles, exprès pour cela. L'outil écrit deux règles à partir de votre réseau local et de votre interface (<code>ip -br a</code> affiche son nom, souvent <code>eth0</code> ou <code>enp1s0</code>) : la première refuse ce qui vient de l'extérieur du réseau local, la seconde, placée avant elle, laisse passer les réponses aux connexions que les conteneurs ont ouvertes (sinon ils perdent l'accès à Internet). C'est la bonne solution pour un serveur DNS comme AdGuard Home ou Pi-hole, qui doit répondre à toute la maison. Ces règles disparaissent au redémarrage : le plus propre est de les lancer depuis un petit service systemd démarré après <code>docker.service</code> (le <a href="../systemd/" rel="noopener">générateur de service systemd</a> l'écrit).</p>
+<h2>Vérifier depuis une autre machine</h2>
+<p>Le seul test qui compte se fait depuis un autre appareil du réseau, pas depuis le serveur lui-même :</p>
+<pre><code>nc -vz 192.168.1.10 3001</code></pre>
+<p>« succeeded » ou « open » : le port est joignable. « refused » ou un délai dépassé : il ne l'est plus. Sur le serveur, <code>sudo ss -tlnp</code> montre aussi sur quelle adresse chaque port écoute (Docker y apparaît en général sous le nom <code>docker-proxy</code>).</p>
+<h2>Les cas particuliers</h2>
+<ul><li>**<code>network_mode: host</code>** : le conteneur partage le réseau du serveur et Docker ne publie aucun port. Ici, UFW s'applique normalement : ouvrez le port avec le <a href="../ufw/" rel="noopener">générateur de règles UFW</a> si vous en avez besoin.</li><li><strong>Un port sans port hôte</strong>, comme <code>- &quot;3000&quot;</code> : Docker choisit un port au hasard sur toutes les adresses. L'outil le signale ; corrigez en <code>127.0.0.1::3000</code> ou donnez un port fixe.</li><li>**<code>expose:</code>** ne publie rien sur le serveur : ces ports ne servent qu'entre conteneurs. L'outil les ignore, à raison.</li><li><strong>IPv6</strong> : <code>docker ps</code> affiche souvent deux lignes, <code>0.0.0.0:8096</code> et <code>[::]:8096</code>. L'outil les regroupe. Publier sur <code>127.0.0.1</code> règle les deux ; les règles DOCKER-USER données ne couvrent que l'IPv4.</li><li>**Le réglage <code>&quot;ip&quot;</code> de <code>/etc/docker/daemon.json</code>** change l'adresse par défaut de tous les ports publiés. Avec <code>&quot;ip&quot;: &quot;127.0.0.1&quot;</code>, une ligne <code>8080:80</code> n'écoute plus qu'en local ; votre proxy devra alors écrire <code>0.0.0.0:443:443</code> explicitement. L'analyse d'un <code>compose.yaml</code> suppose le réglage par défaut : la sortie de <code>docker ps</code> reste la référence.</li></ul>
+<h2>Questions fréquentes</h2>
+<p><strong>Faut-il désactiver les règles iptables de Docker ?</strong> Non. Mettre <code>&quot;iptables&quot;: false</code> dans <code>daemon.json</code> coupe l'accès des conteneurs à Internet (plus de traduction d'adresse) et vous oblige à écrire toutes les règles réseau à la main. Publier sur <code>127.0.0.1</code> ou filtrer dans DOCKER-USER donne le même résultat sans rien casser.</p>
+<p><strong>Et l'outil ufw-docker ?</strong> Ce projet libre ajoute des règles dans le fichier <code>after.rules</code> d'UFW pour qu'UFW filtre aussi les conteneurs. Il marche, mais il modifie la configuration d'UFW ; pour un serveur à la maison, la solution 1 suffit presque toujours.</p>
+<p><strong>Mon serveur a-t-il d'autres trous ?</strong> L'<a href="../audit/" rel="noopener">audit gratuit du mini-serveur</a> contrôle ce point (ports Docker ouverts) et 24 autres en une minute, en lecture seule, avec un score sur 100.</p>
+</article>
+<aside class="produit-lie"><strong>Pour aller plus loin</strong> (cet outil reste gratuit) : <a href="https://hermesjourney682.gumroad.com/l/rksdj" rel="noopener">Modèle de configuration Docker pour mini-serveur</a>, un produit payant sur Gumroad. Un modèle de configuration Docker Compose pour démarrer un mini-serveur.</aside>
+<aside class="produit-lie"><strong>Vérifiez votre serveur :</strong> l'<a href="../audit/">audit gratuit du mini-serveur</a> contrôle ce réglage et 24 autres en une minute, en lecture seule, et donne un score sur 100. <a href="../audit/">Auditer mon serveur</a></aside>
+<nav class="voisins" aria-label="Outils liés"><h2>Outils liés</h2><ul><li><a href="../ufw/">Générateur de règles de pare-feu UFW</a></li><li><a href="../docker-compose/">Générateur de fichier compose.yaml pour Docker</a></li><li><a href="../nginx/">Générateur de reverse proxy Nginx</a></li></ul></nav>
+</main>
+<footer>Linux &amp; DevOps Hub : outils gratuits pour mini-serveurs Linux. Textes rédigés avec l'aide d'une IA et relus (voir <a href="../../a-propos/">À propos</a>).</footer>
+</body>
+</html>

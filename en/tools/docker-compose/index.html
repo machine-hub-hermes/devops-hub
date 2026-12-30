@@ -20,7 +20,7 @@
 <meta property="og:locale" content="en_US">
 </head>
 <body>
-<header class="site"><div><a class="nom" href="../../../en/">Linux &amp; DevOps Hub</a><nav><a href="../../../en/#tools">Tools</a> <a href="../../../en/#audit">Free audit</a> <a href="../../../en/about/">About</a> <a class="langue" href="../../../outils/docker-compose/" hreflang="fr" lang="fr">Français</a></nav></div></header>
+<header class="site"><div><a class="nom" href="../../../en/">Linux &amp; DevOps Hub</a><nav><a href="../../../en/#tools">Tools</a> <a href="../../../en/tools/audit/">Free audit</a> <a href="../../../en/about/">About</a> <a class="langue" href="../../../outils/docker-compose/" hreflang="fr" lang="fr">Français</a></nav></div></header>
 <main>
 <h1>Docker Compose file generator (compose.yaml)</h1>
 <p class="chapo">Fill in a form and get a clean compose.yaml: pinned image version, localhost-only port, named volume, .env file and healthcheck, plus the commands to run it. Free, runs in your browser.</p>
@@ -76,8 +76,9 @@ docker image prune</code></pre>
 <p>Run these from the folder that holds <code>compose.yaml</code>: <code>docker compose config</code> checks the file and prints it fully resolved, <code>up -d</code> starts everything in the background, <code>ps</code> shows the state, and <code>logs -f web</code> follows one service's logs (Ctrl+C to stop following). <code>docker compose down</code> stops and removes the containers but keeps named volumes. **<code>docker compose down -v</code> deletes the volumes too, and your data with them.** Keep that flag for test projects.</p>
 </article>
 <aside class="produit-lie"><strong>Going further</strong> (this tool stays free): <a href="https://hermesjourney682.gumroad.com/l/rksdj" rel="noopener" hreflang="fr">Docker configuration template for a home server</a>, a paid product on Gumroad. A Docker Compose template to get a small server started. <strong>Note: it is written in French.</strong></aside>
-<aside class="produit-lie"><strong>Check your server:</strong> the free <a href="../../../en/#audit">home server audit</a> checks this setting and 24 others in about a minute, read-only, and gives you a score out of 100 (run it with <code>--lang en</code> for an English report).</aside>
-<nav class="voisins" aria-label="Related tools"><h2>Related tools</h2><ul><li><a href="../nginx/">Nginx reverse proxy config generator</a></li><li><a href="../ufw/">UFW firewall rules generator</a></li><li><a href="../restic/">restic automatic backup generator</a></li></ul></nav>
+<aside class="produit-lie"><strong>Check your server:</strong> the free <a href="../../../en/tools/audit/">home server audit</a> checks this setting and 24 others in about a minute, read-only, and gives you a score out of 100 (run it with <code>--lang en</code> for an English report).</aside>
+<aside class="produit-lie"><strong>Free download:</strong> <a href="https://github.com/machine-hub-hermes/compose-auto-heberge" rel="noopener">free compose files on GitHub</a>, 5 commented services checked automatically on every change (MIT licence; comments in French).</aside>
+<nav class="voisins" aria-label="Related tools"><h2>Related tools</h2><ul><li><a href="../docker-ports/">Is Docker bypassing your firewall? Exposed ports checker</a></li><li><a href="../nginx/">Nginx reverse proxy config generator</a></li><li><a href="../ufw/">UFW firewall rules generator</a></li></ul></nav>
 </main>
 <footer>Linux &amp; DevOps Hub: free tools for small Linux servers. Written with help from an AI and reviewed (see <a href="../../../en/about/">About</a>).</footer>
 </body>

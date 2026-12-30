@@ -6,6 +6,10 @@
 <title>Audit de sécurité gratuit pour serveur Linux, score sur 100 | Linux &amp; DevOps Hub</title>
 <meta name="description" content="Script gratuit en lecture seule pour Debian et Ubuntu : 25 points de sécurité vérifiés en une minute, score sur 100 et commande exacte pour chaque correction.">
 <link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/outils/audit/">
+<link rel="alternate" hreflang="fr" href="https://machine-hub-hermes.github.io/devops-hub/outils/audit/">
+<link rel="alternate" hreflang="en" href="https://machine-hub-hermes.github.io/devops-hub/en/tools/audit/">
+<link rel="alternate" hreflang="x-default" href="https://machine-hub-hermes.github.io/devops-hub/outils/audit/">
+<meta property="og:locale:alternate" content="en_US">
 <link rel="stylesheet" href="../../assets/style.css">
 <meta property="og:title" content="Audit de sécurité gratuit pour serveur Linux, score sur 100 | Linux &amp; DevOps Hub">
 <meta property="og:description" content="Script gratuit en lecture seule pour Debian et Ubuntu : 25 points de sécurité vérifiés en une minute, score sur 100 et commande exacte pour chaque correction.">
@@ -14,7 +18,7 @@
 <meta property="og:locale" content="fr_FR">
 </head>
 <body>
-<header class="site"><div><a class="nom" href="../../">Linux &amp; DevOps Hub</a><nav><a href="../../#outils">Outils</a> <a href="../../outils/audit/">Audit gratuit</a> <a href="../../annuaire/">Annuaire</a> <a href="../../a-propos/">À propos</a> <a class="langue" href="../../en/" hreflang="en" lang="en">English</a></nav></div></header>
+<header class="site"><div><a class="nom" href="../../">Linux &amp; DevOps Hub</a><nav><a href="../../#outils">Outils</a> <a href="../../outils/audit/">Audit gratuit</a> <a href="../../annuaire/">Annuaire</a> <a href="../../a-propos/">À propos</a> <a class="langue" href="../../en/tools/audit/" hreflang="en" lang="en">English</a></nav></div></header>
 <main>
 <h1>Audit de sécurité gratuit pour mini-serveur Linux</h1>
 <p class="chapo">Un script en lecture seule pour Debian et Ubuntu : 25 points vérifiés en une minute, un score sur 100 et, pour chaque problème, la commande exacte pour le corriger. Rien n'est modifié sur votre serveur, rien n'est envoyé sur Internet.</p>
@@ -31,7 +35,7 @@ sudo bash audit-mini-serveur.sh --html rapport.html</code></pre>
 <p>Le rapport se termine par une liste « Par où commencer » : les cinq corrections qui font le plus monter le score, dans l'ordre. Pour chacune, il donne la raison, les commandes à copier et le lien vers la page du site qui explique le sujet.</p>
 <h2>Quatre pièges que l'audit repère</h2>
 <p>Ce sont des erreurs que l'on ne voit pas en regardant sa configuration de loin, et qui laissent croire qu'un serveur est protégé alors qu'il ne l'est pas.</p>
-<p><strong>Docker passe devant le pare-feu.</strong> Quand un fichier <code>compose.yaml</code> publie un port sous la forme <code>8080:80</code>, Docker écrit ses propres règles réseau, qui passent avant celles d'UFW. Le service est alors joignable depuis tout le réseau, même si <code>sudo ufw status</code> affiche le contraire. L'audit liste chaque conteneur concerné avec son port. La correction consiste à publier sur <code>127.0.0.1:8080:80</code> et à placer un proxy (Caddy, Nginx) devant. Les ports 80 et 443 de ce proxy sont tolérés.</p>
+<p><strong>Docker passe devant le pare-feu.</strong> Quand un fichier <code>compose.yaml</code> publie un port sous la forme <code>8080:80</code>, Docker écrit ses propres règles réseau, qui passent avant celles d'UFW. Le service est alors joignable depuis tout le réseau, même si <code>sudo ufw status</code> affiche le contraire. L'audit liste chaque conteneur concerné avec son port. La correction consiste à publier sur <code>127.0.0.1:8080:80</code> et à placer un proxy (Caddy, Nginx) devant. Les ports 80 et 443 de ce proxy sont tolérés. Pour contrôler un <code>compose.yaml</code> avant de le lancer, collez-le dans le <a href="../docker-ports/" rel="noopener">vérificateur de ports Docker exposés</a>.</p>
 <p><strong>La sauvegarde qui s'est arrêtée sans prévenir.</strong> Avoir restic installé et une tâche planifiée ne prouve pas que la sauvegarde tourne encore. L'audit cherche les dépôts restic, borg, kopia, rsnapshot et duplicity dans <code>/mnt</code>, <code>/media</code>, <code>/srv</code> et <code>/backup</code>, et date leur dernier instantané. Il lit aussi les caches de restic et de borg dans les dossiers des comptes : une sauvegarde envoyée vers un dépôt distant laisse là une trace datée. Un dépôt dont le dernier instantané a deux mois est signalé À CORRIGER.</p>
 <p><strong>fail2ban qui ne surveille rien.</strong> Sur Debian 12 et les versions récentes d'Ubuntu, le fichier <code>/var/log/auth.log</code> n'existe plus : les connexions sont dans le journal de systemd. Sans la ligne <code>backend = systemd</code>, la protection SSH de fail2ban ne voit aucune tentative, ou le service refuse de démarrer. L'audit vérifie les deux conditions ensemble.</p>
 <p><strong>Le fichier SSH qui annule votre réglage.</strong> sshd garde la première valeur qu'il lit. Sur Ubuntu, le fichier <code>/etc/ssh/sshd_config.d/50-cloud-init.conf</code> peut contenir <code>PasswordAuthentication yes</code> et passer avant votre propre réglage. Avec <code>sudo</code>, l'audit lit la configuration réellement appliquée grâce à <code>sshd -T</code>. Sans <code>sudo</code>, si un de ces fichiers est illisible, le point reste NON VÉRIFIABLE au lieu d'afficher un faux OK.</p>
