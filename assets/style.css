@@ -55,4 +55,8 @@ section.outil { background: #fff; border: 1px solid var(--bord); border-radius: 
 .outil .ligne { margin: 6px 0; }
 .outil ul.prochaines { margin: 6px 0 6px 0; }
 header.site nav a.langue { font-weight: 600; margin-right: 0; }
+.apercu img { border: 1px solid var(--bord); max-width: 100%; height: auto; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+ol.contenu li { margin: 5px 0; }
+details { margin: 8px 0; }
+summary { cursor: pointer; color: var(--bleu); }
 .fr-tag { background: #fff8c5; color: #6a5300; padding: 2px 8px; border-radius: 12px; font-size: .85em; }
