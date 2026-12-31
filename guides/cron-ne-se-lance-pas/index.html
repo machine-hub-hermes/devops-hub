@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crontab qui ne s&#x27;exécute pas : diagnostic en 8 points | Linux &amp; DevOps Hub</title>
+<meta name="description" content="Commande qui marche dans le terminal mais pas dans cron ? Journal, PATH, chemins, droits, %, fins de ligne, MAILTO, fuseau : les 8 vérifications.">
+<link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/guides/cron-ne-se-lance-pas/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Ma tâche cron ne se lance pas : diagnostic en 8 points","description":"Commande qui marche dans le terminal mais pas dans cron ? Journal, PATH, chemins, droits, %, fins de ligne, MAILTO, fuseau : les 8 vérifications.","url":"https://machine-hub-hermes.github.io/devops-hub/guides/cron-ne-se-lance-pas/","mainEntityOfPage":"https://machine-hub-hermes.github.io/devops-hub/guides/cron-ne-se-lance-pas/","inLanguage":"fr","datePublished":"2026-12-31","dateModified":"2026-12-31","author":{"@type":"Organization","name":"Linux & DevOps Hub","url":"https://machine-hub-hermes.github.io/devops-hub/"},"publisher":{"@type":"Organization","name":"Linux & DevOps Hub","url":"https://machine-hub-hermes.github.io/devops-hub/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Accueil","item":"https://machine-hub-hermes.github.io/devops-hub/"},{"@type":"ListItem","position":2,"name":"Ma tâche cron ne se lance pas : diagnostic en 8 points","item":"https://machine-hub-hermes.github.io/devops-hub/guides/cron-ne-se-lance-pas/"}]}</script>
+<link rel="stylesheet" href="../../assets/style.css">
+<meta property="og:title" content="Crontab qui ne s&#x27;exécute pas : diagnostic en 8 points | Linux &amp; DevOps Hub">
+<meta property="og:description" content="Commande qui marche dans le terminal mais pas dans cron ? Journal, PATH, chemins, droits, %, fins de ligne, MAILTO, fuseau : les 8 vérifications.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://machine-hub-hermes.github.io/devops-hub/guides/cron-ne-se-lance-pas/">
+<meta property="og:locale" content="fr_FR">
+</head>
+<body>
+<header class="site"><div><a class="nom" href="../../">Linux &amp; DevOps Hub</a><nav><a href="../../#outils">Outils</a> <a href="../../outils/audit/">Audit gratuit</a> <a href="../../annuaire/">Annuaire</a> <a href="../../a-propos/">À propos</a> <a class="langue" href="../../en/" hreflang="en" lang="en">English</a></nav></div></header>
+<main>
+<h1>Ma tâche cron ne se lance pas : diagnostic en 8 points</h1>
+<p class="chapo">La commande marche à la main, pas depuis la crontab. Voici comment trouver pourquoi en quelques minutes, sur Debian et Ubuntu, du plus probable au plus rare.</p>
+<article class="texte">
+<p>Si votre commande marche dans le terminal mais pas depuis la crontab, la cause est presque toujours la même : cron la lance dans un environnement presque vide (un <code>PATH</code> très court, pas de <code>.bashrc</code>, <code>/bin/sh</code> au lieu de bash, le dossier personnel comme dossier courant). Commencez par lire le journal de cron, puis suivez les 8 points ci-dessous dans l'ordre : les premiers expliquent la grande majorité des cas.</p>
+<p>Les commandes sont celles de Debian et d'Ubuntu (paquet <code>cron</code>). Remplacez <code>max</code> par votre nom d'utilisateur et les chemins par les vôtres.</p>
+<h2>D'abord : cron a-t-il lancé la tâche ?</h2>
+<p>Cette question coupe le problème en deux. Vérifiez que le service tourne et que votre ligne est bien dans la crontab que vous croyez :</p>
+<pre><code>systemctl status cron
+crontab -l
+sudo crontab -l</code></pre>
+<p><code>crontab -l</code> affiche votre crontab, <code>sudo crontab -l</code> celle de root : ce sont deux fichiers différents. Puis cherchez la tâche dans le journal :</p>
+<pre><code>journalctl -u cron --since today
+grep CRON /var/log/syslog</code></pre>
+<p>La première commande marche partout. La seconde sert sur Ubuntu, où le fichier <code>/var/log/syslog</code> existe encore ; depuis Debian 12, il n'existe plus par défaut et seul <code>journalctl</code> répond. Vous cherchez une ligne de ce genre :</p>
+<pre><code>CRON[48213]: (max) CMD (/home/max/scripts/sauvegarde.sh)</code></pre>
+<ul><li><strong>La ligne <code>CMD</code> est là</strong> : cron a bien lancé la commande à l'heure prévue. C'est la commande qui échoue dans l'environnement de cron : voyez les points 1 à 7.</li><li><strong>Aucune ligne <code>CMD</code></strong> : cron n'a jamais lancé la tâche. L'expression horaire, le fichier ou le fuseau sont en cause : voyez les points 4, 6 et 8, et vérifiez l'expression avec le <a href="../../outils/cron/" rel="noopener">décodeur d'expressions cron</a>, qui affiche les 5 prochaines exécutions.</li><li><strong>Une ligne <code>No MTA installed, discarding output</code></strong> : la tâche a tourné et a écrit quelque chose (souvent un message d'erreur), que cron a jeté. Le point 7 explique comment le récupérer.</li></ul>
+<h2>Quel point lire selon le symptôme</h2>
+<div class="tableau"><table><thead><tr><th>Ce que vous voyez</th><th>Point à lire</th></tr></thead><tbody><tr><td><code>command not found</code> ou <code>not found</code> dans la sortie</td><td>1 et 2</td></tr><tr><td>Le script marche avec <code>bash script.sh</code>, pas dans cron</td><td>1</td></tr><tr><td>Fichier introuvable, ou fichier créé au mauvais endroit</td><td>3</td></tr><tr><td><code>Permission denied</code></td><td>4</td></tr><tr><td>Script posé dans <code>/etc/cron.daily</code> qui ne tourne jamais</td><td>4</td></tr><tr><td>Commande avec <code>date +%F</code> coupée net</td><td>5</td></tr><tr><td><code>bad interpreter</code> ou <code>$&#x27;\r&#x27;: command not found</code></td><td>6</td></tr><tr><td>Aucune trace, aucun message</td><td>7</td></tr><tr><td>La tâche tourne, mais une ou deux heures trop tôt ou trop tard</td><td>8</td></tr></tbody></table></div>
+<h2>1. L'environnement de cron n'est pas celui de votre terminal</h2>
+<p>Quand vous ouvrez un terminal, votre shell charge <code>.bashrc</code>, <code>.profile</code>, vos alias et vos variables. Cron n'en charge aucun. Il fournit seulement quelques variables, à peu près <code>HOME</code>, <code>LOGNAME</code>, <code>SHELL=/bin/sh</code> et <code>PATH=/usr/bin:/bin</code>, et lance la ligne avec <code>/bin/sh</code>. Sur Debian et Ubuntu, <code>/bin/sh</code> est dash, un shell plus simple que bash : <code>[[ ... ]]</code>, <code>source</code>, les tableaux ou <code>{1..5}</code> y provoquent des erreurs.</p>
+<p>Pour voir ce que cron voit vraiment, ajoutez temporairement cette ligne avec <code>crontab -e</code> :</p>
+<pre><code>* * * * * env &gt; /tmp/env-cron.txt</code></pre>
+<p>Attendez une minute, retirez la ligne, puis comparez avec votre terminal :</p>
+<pre><code>diff &lt;(sort /tmp/env-cron.txt) &lt;(env | sort)</code></pre>
+<p>Vous pouvez aussi reproduire les conditions de cron sans attendre la prochaine exécution :</p>
+<pre><code>cd ~ &amp;&amp; env -i HOME=&quot;$HOME&quot; LOGNAME=&quot;$USER&quot; PATH=/usr/bin:/bin SHELL=/bin/sh /bin/sh -c &#x27;/home/max/scripts/sauvegarde.sh&#x27;</code></pre>
+<p>Si le script échoue ici, vous avez reproduit la panne et vous pouvez la corriger tranquillement. Les corrections habituelles :</p>
+<ul><li>mettre <code>#!/bin/bash</code> en première ligne du script (et le rendre exécutable, point 4) ;</li><li>ou ajouter <code>SHELL=/bin/bash</code> en tête de la crontab ;</li><li>déclarer dans le script lui-même les variables dont il a besoin, au lieu de compter sur votre <code>.bashrc</code>.</li></ul>
+<h2>2. Le PATH est trop court</h2>
+<p>Avec <code>PATH=/usr/bin:/bin</code>, cron ne trouve rien de ce qui est installé dans <code>/usr/local/bin</code>, <code>/usr/sbin</code>, <code>/sbin</code> ou <code>/snap/bin</code>. Or beaucoup d'outils d'administration sont dans <code>/usr/sbin</code> (<code>ufw</code>, <code>iptables</code>, <code>smartctl</code>), et les programmes installés à la main ou par snap sont dans <code>/usr/local/bin</code> ou <code>/snap/bin</code>. Pour savoir où se trouve une commande :</p>
+<pre><code>command -v restic
+command -v ufw</code></pre>
+<p>Deux façons de corriger. Écrire le chemin complet dans la commande (<code>/usr/sbin/ufw status</code>), ou fixer le <code>PATH</code> une fois pour toutes en tête de la crontab :</p>
+<pre><code>PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin</code></pre>
+<p>Piège : dans ces lignes de variables, cron ne remplace rien. <code>PATH=$PATH:/usr/local/bin</code> donne littéralement la chaîne <code>$PATH:/usr/local/bin</code>, et un <code>~</code> reste un <code>~</code>. Écrivez la liste complète, en toutes lettres.</p>
+<h2>3. Les chemins relatifs partent du mauvais dossier</h2>
+<p>Cron lance la commande depuis votre dossier personnel, pas depuis le dossier du script. Un script qui lit <code>config.ini</code> ou écrit dans <code>./sauvegardes/</code> cherche donc <code>/home/max/config.ini</code>, et pas le fichier rangé à côté de lui.</p>
+<p>Utilisez des chemins absolus partout, dans la crontab comme dans le script. Si un script doit travailler dans son propre dossier, faites-le commencer par :</p>
+<pre><code>cd &quot;$(dirname &quot;$0&quot;)&quot; || exit 1</code></pre>
+<p>Le <code>|| exit 1</code> arrête le script si le dossier n'existe pas, au lieu de continuer ailleurs.</p>
+<h2>4. Droits, et la bonne crontab</h2>
+<p>Trois vérifications :</p>
+<ul><li><strong>Le script est-il exécutable ?</strong> <code>ls -l /home/max/scripts/sauvegarde.sh</code> doit montrer un <code>x</code> (par exemple <code>-rwxr-xr-x</code>). Sinon : <code>chmod +x /home/max/scripts/sauvegarde.sh</code>, ou appelez-le par <code>/bin/bash /home/max/scripts/sauvegarde.sh</code>. Le <a href="../../outils/chmod/" rel="noopener">calculateur de permissions chmod</a> explique ces lettres.</li><li><strong>Le bon utilisateur ?</strong> Une tâche de votre crontab tourne avec vos droits : elle ne peut pas écrire dans <code>/var/log</code>, lire <code>/etc/shadow</code> ou lancer <code>apt</code>. Une tâche qui a besoin de root se met dans la crontab de root (<code>sudo crontab -e</code>), pas derrière un <code>sudo</code> dans votre crontab : <code>sudo</code> y attendrait un mot de passe que personne ne tape.</li><li><strong>Le bon format de fichier ?</strong> <code>/etc/crontab</code> et les fichiers de <code>/etc/cron.d/</code> ont une colonne de plus que votre crontab : le nom de l'utilisateur, après les 5 champs horaires (<code>30 2 * * * root /usr/local/bin/sauvegarde</code>). Ces fichiers doivent appartenir à root et ne pas être modifiables par le groupe ou les autres.</li></ul>
+<p>Le piège le plus sournois concerne les noms de fichiers. Sur Debian et Ubuntu, les fichiers de <code>/etc/cron.d/</code> et les scripts de <code>/etc/cron.daily/</code>, <code>/etc/cron.weekly/</code> et <code>/etc/cron.monthly/</code> sont <strong>ignorés</strong> si leur nom contient un point. Un script nommé <code>sauvegarde.sh</code> dans <code>/etc/cron.daily/</code> ne tournera jamais ; renommé <code>sauvegarde</code>, il tournera. Pour voir ce qui sera vraiment lancé :</p>
+<pre><code>run-parts --test /etc/cron.daily</code></pre>
+<p>Seuls les scripts listés seront exécutés.</p>
+<h2>5. Le caractère % coupe la commande</h2>
+<p>Dans une crontab, <code>%</code> a un sens spécial : cron le remplace par un retour à la ligne, et tout ce qui suit le premier <code>%</code> est envoyé à la commande comme entrée au lieu d'en faire partie. Cette ligne paraît correcte et ne marche pas :</p>
+<pre><code>0 3 * * * tar czf /srv/sauvegardes/site-$(date +%F).tar.gz /var/www</code></pre>
+<p>Il faut protéger chaque <code>%</code> par une barre oblique inverse :</p>
+<pre><code>0 3 * * * tar czf /srv/sauvegardes/site-$(date +\%F).tar.gz /var/www</code></pre>
+<p>Le plus simple reste de mettre la commande dans un script : dans un script, <code>%</code> est un caractère comme un autre, et la crontab ne contient plus qu'un chemin.</p>
+<h2>6. Fin de ligne : celle qui manque et celles de Windows</h2>
+<p>Cron lit son fichier ligne par ligne, et une ligne ne compte que si elle se termine par un retour à la ligne. Avec <code>crontab -e</code>, l'éditeur s'en charge. Si vous installez une crontab depuis un fichier (<code>crontab mon-fichier</code>) dont la dernière ligne n'a pas de retour final, crontab refuse le fichier (« missing newline before EOF ») ; dans <code>/etc/cron.d/</code>, cette dernière ligne est simplement ignorée. Ajoutez une ligne vide à la fin.</p>
+<p>L'autre problème vient des fichiers écrits sous Windows, ou copiés depuis une page web : leurs lignes finissent par deux caractères (<code>\r\n</code>) au lieu d'un. Le script échoue alors avec <code>/bin/bash^M: bad interpreter</code> ou <code>$&#x27;\r&#x27;: command not found</code>. Pour le savoir :</p>
+<pre><code>file /home/max/scripts/sauvegarde.sh</code></pre>
+<p>Si la réponse contient <code>with CRLF line terminators</code>, convertissez le fichier :</p>
+<pre><code>sed -i &#x27;s/\r$//&#x27; /home/max/scripts/sauvegarde.sh</code></pre>
+<h2>7. La sortie part par mail (MAILTO), donc nulle part</h2>
+<p>Tout ce qu'une tâche affiche, résultats comme erreurs, cron l'envoie par mail à l'utilisateur, ou à l'adresse indiquée par <code>MAILTO</code>. Sur un serveur à la maison, aucun logiciel de messagerie n'est installé en général : cron écrit alors <code>No MTA installed, discarding output</code> dans le journal et jette tout, y compris le message qui vous dirait ce qui ne va pas.</p>
+<p>Redirigez donc la sortie vers un fichier que vous pouvez lire, dans un dossier où la tâche a le droit d'écrire :</p>
+<pre><code>MAILTO=&quot;&quot;
+15 2 * * * /home/max/scripts/sauvegarde.sh &gt;&gt; /home/max/cron-sauvegarde.log 2&gt;&amp;1</code></pre>
+<p><code>&gt;&gt;</code> ajoute à la fin du fichier, <code>2&gt;&amp;1</code> y envoie aussi les erreurs, et <code>MAILTO=&quot;&quot;</code> arrête les tentatives d'envoi de mail. Autre solution, envoyer la sortie dans le journal système, avec une étiquette :</p>
+<pre><code>15 2 * * * /home/max/scripts/sauvegarde.sh 2&gt;&amp;1 | logger -t sauvegarde</code></pre>
+<p>Vous la relisez ensuite avec <code>journalctl -t sauvegarde</code>. Pour un fichier journal qui grossit, pensez à le vider de temps en temps ou à utiliser <code>logrotate</code>.</p>
+<h2>8. Le fuseau horaire et le changement d'heure</h2>
+<p>Cron suit l'heure du système. Si le serveur est réglé sur UTC, ce qui est fréquent avec une image prête à l'emploi, votre tâche de 2 h tourne à 3 h en hiver et à 4 h en été, heure de Paris. Vérifiez :</p>
+<pre><code>timedatectl</code></pre>
+<p>La ligne <code>Time zone</code> doit indiquer <code>Europe/Paris</code>. Sinon, corrigez-la puis redémarrez cron, qui ne lit le fuseau qu'à son démarrage :</p>
+<pre><code>sudo timedatectl set-timezone Europe/Paris
+sudo systemctl restart cron</code></pre>
+<p>Le changement d'heure pose un second problème : le dernier dimanche de mars, l'heure entre 2 h et 3 h n'existe pas, et le dernier dimanche d'octobre elle passe deux fois. Selon la version de cron, une tâche prévue à 2 h 30 peut alors être sautée, décalée ou lancée deux fois. Planifiez les tâches importantes en dehors de ce créneau, par exemple à 1 h 15 ou à 3 h 15.</p>
+<h2>Toujours rien ?</h2>
+<p>Il reste une cause simple : le serveur était éteint ou en veille à l'heure prévue. Cron ne rattrape pas une exécution manquée ; elle est perdue. Si votre machine ne tourne pas jour et nuit, deux solutions :</p>
+<ul><li><code>anacron</code> (paquet du même nom) lance au démarrage les tâches de <code>/etc/cron.daily</code>, <code>cron.weekly</code> et <code>cron.monthly</code> qui n'ont pas pu tourner ;</li><li>un minuteur systemd avec <code>Persistent=true</code> rattrape aussi l'exécution manquée. Il a d'autres avantages : chaque exécution est notée dans <code>journalctl -u nom-du-service</code>, et <code>systemctl list-timers</code> affiche la prochaine. Le <a href="../../outils/systemd/" rel="noopener">générateur de service et de timer systemd</a> écrit les deux fichiers pour vous.</li></ul>
+<p>Enfin, avant de chercher plus loin, collez votre expression dans le <a href="../../outils/cron/" rel="noopener">décodeur cron</a> : une erreur entre le jour du mois et le jour de la semaine, ou un <code>*</code> à la place du <code>0</code> des minutes (la tâche tourne alors 60 fois de suite), s'y voit tout de suite.</p>
+<h2>Petite liste à garder</h2>
+<ul><li>Le journal (<code>journalctl -u cron</code>) montre-t-il une ligne <code>CMD</code> ?</li><li>La commande marche-t-elle avec <code>env -i ... /bin/sh -c</code> ?</li><li>Tous les chemins sont-ils absolus, et le <code>PATH</code> est-il écrit en entier ?</li><li>Le script est-il exécutable, dans la bonne crontab, avec un nom sans point dans <code>/etc/cron.*</code> ?</li><li>Les <code>%</code> sont-ils protégés par <code>\%</code> ?</li><li>Le fichier a-t-il des fins de ligne Unix et un retour final ?</li><li>La sortie va-t-elle dans un fichier ou dans le journal ?</li><li>Le fuseau est-il <code>Europe/Paris</code>, et la tâche évite-t-elle 2 h à 3 h ?</li></ul>
+</article>
+<aside class="produit-lie parcours"><h2>Et ensuite ?</h2><p>Ce guide reste gratuit. Si vous voulez aller plus loin, voici la suite.</p><ol><li><strong>Gratuit, si vous débutez :</strong> <a href="https://hermesjourney682.gumroad.com/l/zyaibd" rel="noopener">Kit de survie Linux : guide PDF, script et aide-mémoire</a> : guide PDF de plus de 10 pages pour se repérer dans le terminal et réparer quand ça casse, script d&#x27;installation des outils de base et aide-mémoire des commandes.</li><li><strong><a href="https://hermesjourney682.gumroad.com/l/sjmkdw" rel="noopener">Kit de 10 scripts d&#x27;administration pour mini-serveur Linux</a></strong> (5 €, Gumroad) : Une fois la tâche réparée, reste à savoir quoi planifier. Ce kit donne 10 scripts de contrôle prêts à mettre dans votre crontab (disque plein, mises à jour de sécurité, services en échec, certificats HTTPS, erreurs du journal). Chacun se termine par un code 0 ou 1, et un rapport HTML quotidien, avec son minuteur systemd, les résume. <br><a class="bouton" href="https://hermesjourney682.gumroad.com/l/sjmkdw" rel="noopener">Voir le contenu (5 €)</a></li></ol><p class="note">Produits en français (PDF et fichiers), rédigés avec l'aide d'une IA et relus. Ils financent ce site.</p></aside>
+<nav class="voisins" aria-label="Outils liés"><h2>Outils liés</h2><ul><li><a href="../../outils/cron/">Décodeur et générateur d&#x27;expressions cron</a></li><li><a href="../../outils/systemd/">Générateur de service et de timer systemd</a></li></ul></nav>
+</main>
+<footer>Linux &amp; DevOps Hub : outils gratuits pour mini-serveurs Linux. Textes rédigés avec l'aide d'une IA et relus (voir <a href="../../a-propos/">À propos</a>).</footer>
+</body>
+</html>

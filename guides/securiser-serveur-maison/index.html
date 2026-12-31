@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sécuriser un serveur à la maison : la checklist (box, VPN, SSH) | Linux &amp; DevOps Hub</title>
+<meta name="description" content="Box et redirection de ports, UPnP, VPN plutôt que port ouvert, SSH par clé, pare-feu et piège Docker, sauvegardes 3-2-1 : la checklist du serveur chez soi.">
+<link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/guides/securiser-serveur-maison/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Sécuriser un serveur à la maison : la checklist","description":"Box et redirection de ports, UPnP, VPN plutôt que port ouvert, SSH par clé, pare-feu et piège Docker, sauvegardes 3-2-1 : la checklist du serveur chez soi.","url":"https://machine-hub-hermes.github.io/devops-hub/guides/securiser-serveur-maison/","mainEntityOfPage":"https://machine-hub-hermes.github.io/devops-hub/guides/securiser-serveur-maison/","inLanguage":"fr","datePublished":"2026-12-31","dateModified":"2026-12-31","author":{"@type":"Organization","name":"Linux & DevOps Hub","url":"https://machine-hub-hermes.github.io/devops-hub/"},"publisher":{"@type":"Organization","name":"Linux & DevOps Hub","url":"https://machine-hub-hermes.github.io/devops-hub/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Accueil","item":"https://machine-hub-hermes.github.io/devops-hub/"},{"@type":"ListItem","position":2,"name":"Sécuriser un serveur à la maison : la checklist","item":"https://machine-hub-hermes.github.io/devops-hub/guides/securiser-serveur-maison/"}]}</script>
+<link rel="stylesheet" href="../../assets/style.css">
+<meta property="og:title" content="Sécuriser un serveur à la maison : la checklist (box, VPN, SSH) | Linux &amp; DevOps Hub">
+<meta property="og:description" content="Box et redirection de ports, UPnP, VPN plutôt que port ouvert, SSH par clé, pare-feu et piège Docker, sauvegardes 3-2-1 : la checklist du serveur chez soi.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://machine-hub-hermes.github.io/devops-hub/guides/securiser-serveur-maison/">
+<meta property="og:locale" content="fr_FR">
+</head>
+<body>
+<header class="site"><div><a class="nom" href="../../">Linux &amp; DevOps Hub</a><nav><a href="../../#outils">Outils</a> <a href="../../outils/audit/">Audit gratuit</a> <a href="../../annuaire/">Annuaire</a> <a href="../../a-propos/">À propos</a> <a class="langue" href="../../en/" hreflang="en" lang="en">English</a></nav></div></header>
+<main>
+<h1>Sécuriser un serveur à la maison : la checklist</h1>
+<p class="chapo">Huit points, dans l&#x27;ordre où ils comptent, pour un mini-serveur Debian ou Ubuntu derrière une box française. Chacun dit quoi vérifier et quoi changer.</p>
+<article class="texte">
+<p>Un serveur à la maison n'est pas un serveur loué. Il est derrière votre box : tant que vous n'ouvrez rien, il n'est en général pas joignable depuis Internet. La sécurité commence donc par ce que la box laisse passer, puis seulement par le serveur lui-même. Cette checklist suit cet ordre, du plus important au plus facile à oublier ; chaque point dit quoi vérifier et quoi changer.</p>
+<p>Elle est écrite pour Debian et Ubuntu Server sur un mini-PC, un vieux portable ou un Raspberry Pi, derrière une box française (Freebox, Livebox, Bbox, box SFR). Les menus des box changent d'un modèle à l'autre : les noms donnés ici sont ceux que l'on trouve le plus souvent.</p>
+<h2>La checklist en un coup d'œil</h2>
+<div class="tableau"><table><thead><tr><th>Point</th><th>Ce qu'il faut obtenir</th><th>Temps</th></tr></thead><tbody><tr><td>1. Box</td><td>Mot de passe changé, aucune DMZ, aucune redirection oubliée, IPv6 filtré</td><td>15 min</td></tr><tr><td>2. UPnP</td><td>Désactivé sur la box</td><td>2 min</td></tr><tr><td>3. Accès à distance</td><td>Un VPN au lieu de ports ouverts</td><td>30 min</td></tr><tr><td>4. SSH</td><td>Connexion par clé seulement, root refusé</td><td>15 min</td></tr><tr><td>5. Pare-feu</td><td>UFW actif, et Docker vérifié</td><td>20 min</td></tr><tr><td>6. Mises à jour</td><td>Correctifs de sécurité installés seuls</td><td>10 min</td></tr><tr><td>7. Sauvegardes</td><td>3 copies, 2 supports, 1 hors de la maison</td><td>une soirée</td></tr><tr><td>8. Surveillance</td><td>Être prévenu quand un disque ou un service lâche</td><td>30 min</td></tr></tbody></table></div>
+<h2>1. La box : ce qui entre vraiment chez vous</h2>
+<p>En IPv4, la box partage une seule adresse publique entre tous vos appareils. Une connexion qui arrive d'Internet ne va vers votre serveur que si une règle le demande. Ces règles s'appellent, selon les box, « redirection de ports », « NAT/PAT », « translation de ports » ou « DMZ ». Ouvrez l'interface de votre box (souvent <code>http://192.168.1.1</code> ou <code>http://192.168.1.254</code>, et <code>mafreebox.freebox.fr</code> pour une Freebox) et vérifiez :</p>
+<ul><li><strong>Le mot de passe d'administration</strong> de la box n'est plus celui d'origine, et l'<strong>accès à distance à l'interface</strong> de la box est désactivé si vous ne vous en servez pas.</li><li><strong>Aucune DMZ</strong> ne pointe vers le serveur. Une DMZ envoie vers une seule machine tout ce qui n'est pas prévu ailleurs : c'est l'inverse de ce que vous voulez.</li><li><strong>Chaque redirection de port</strong> a une raison que vous connaissez. Une règle « 22 vers 192.168.1.20 » créée pour un essai il y a deux ans expose votre SSH à tout Internet. Supprimez ce qui ne sert plus.</li><li><strong>IPv6</strong> : la plupart des box françaises le donnent, et chaque appareil a alors sa propre adresse publique, sans traduction d'adresse. Ce qui le protège est le pare-feu IPv6 de la box. Cherchez dans ses réglages un « pare-feu IPv6 » ou un « blocage des connexions entrantes » et vérifiez qu'il est actif. Sinon, le pare-feu du serveur (point 5) est votre seule protection en IPv6.</li></ul>
+<p>Pour savoir ce qui écoute sur le serveur lui-même :</p>
+<pre><code>sudo ss -tulpn</code></pre>
+<p>Chaque ligne est un port ouvert, avec le programme qui l'utilise. Une adresse <code>127.0.0.1</code> ou <code>[::1]</code> n'est joignable que depuis le serveur ; <code>0.0.0.0</code> ou <code>*</code> signifie « toutes les adresses de la machine ». Enfin, testez depuis l'extérieur : coupez le Wi-Fi de votre téléphone et essayez, en 4G, d'ouvrir les adresses ou ports que vous pensez fermés.</p>
+<h2>2. UPnP : la porte que les logiciels ouvrent seuls</h2>
+<p>UPnP IGD permet à un appareil du réseau de demander à la box d'ouvrir un port, sans vous demander votre avis. C'est pratique pour une console de jeux, mais n'importe quel programme ou conteneur du serveur peut s'en servir de la même façon. Désactivez UPnP dans les réglages de la box (souvent rubrique « Réseau » ou « NAT/PAT »). Si vous le gardez pour la console, regardez au moins la liste des redirections UPnP actives, que la plupart des box affichent, et vérifiez qu'aucune ne vise le serveur.</p>
+<h2>3. Un VPN plutôt qu'un port ouvert</h2>
+<p>Vous voulez joindre vos services depuis l'extérieur ? La solution la plus sûre est de ne pas les exposer du tout, et de rejoindre votre réseau par un VPN :</p>
+<ul><li><strong>WireGuard</strong> : un seul port UDP redirigé sur la box (51820 par défaut). WireGuard ne répond à aucun paquet qui n'est pas signé par une clé qu'il connaît : de l'extérieur, le port semble fermé. Une fois connecté, votre téléphone ou votre portable accède à tout votre réseau comme si vous étiez chez vous. WireGuard fait partie du noyau Linux ; le paquet <code>wireguard-tools</code> suffit.</li><li><strong>Un VPN maillé</strong> (Tailscale, Headscale, NetBird...) : aucun port à ouvrir sur la box, les appareils se trouvent entre eux. Tailscale est un service extérieur (gratuit pour un usage personnel au moment où ces lignes sont écrites) ; Headscale et NetBird peuvent s'auto-héberger.</li></ul>
+<p>N'ouvrez les ports 80 et 443 que si vous publiez vraiment un site pour d'autres personnes, et alors derrière un reverse proxy en HTTPS (le <a href="../../outils/nginx/" rel="noopener">générateur de reverse proxy Nginx</a> écrit sa configuration). Ne redirigez jamais vers Internet : SSH, l'interface d'un NAS ou d'un hyperviseur, une base de données, l'API de Docker (ports 2375 et 2376), Home Assistant sans HTTPS ni double authentification.</p>
+<h2>4. SSH : par clé, et jamais root</h2>
+<p>Même sans port ouvert sur la box, SSH est la porte principale de votre serveur pour tout appareil du réseau, y compris un objet connecté mal protégé. Créez une clé sur votre ordinateur, copiez-la sur le serveur, puis refusez les mots de passe.</p>
+<p>Sur votre ordinateur (pas sur le serveur) :</p>
+<pre><code>ssh-keygen -t ed25519
+ssh-copy-id max@192.168.1.20</code></pre>
+<p>Vérifiez que <code>ssh max@192.168.1.20</code> vous connecte sans demander le mot de passe du compte. Ensuite seulement, sur le serveur, créez le fichier <code>/etc/ssh/sshd_config.d/10-durcissement.conf</code> :</p>
+<pre><code>PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no</code></pre>
+<p>Le nom compte : sshd lit les fichiers de ce dossier par ordre alphabétique et garde la <strong>première</strong> valeur trouvée. Sur Ubuntu, un fichier <code>50-cloud-init.conf</code> contient parfois <code>PasswordAuthentication yes</code> ; un nom qui commence par <code>10-</code> passe devant. Contrôlez la configuration, puis appliquez-la :</p>
+<pre><code>sudo sshd -t
+sudo sshd -T | grep -Ei &#x27;passwordauthentication|permitrootlogin&#x27;
+sudo systemctl reload ssh</code></pre>
+<p>La deuxième commande doit afficher <code>passwordauthentication no</code> et <code>permitrootlogin no</code>. <strong>Gardez votre session ouverte</strong> et testez la connexion dans un second terminal avant de fermer quoi que ce soit : si vous vous êtes trompé, vous pouvez encore corriger. Le <a href="../../outils/ssh-config/" rel="noopener">générateur de fichier ~/.ssh/config</a> évite ensuite de retaper adresse, utilisateur et clé à chaque connexion.</p>
+<p>Et fail2ban ? Il bannit les adresses qui ratent trop de connexions. Avec SSH par clé et aucun port ouvert sur Internet, il sert peu pour SSH. Il devient utile dès qu'un service est exposé (site web, Nextcloud, Vaultwarden) : le <a href="../../outils/fail2ban/" rel="noopener">générateur de configuration fail2ban</a> écrit un <code>jail.local</code> commenté.</p>
+<h2>5. Le pare-feu, et le piège de Docker</h2>
+<p>UFW (« Uncomplicated Firewall ») est installé sur Ubuntu, à installer sur Debian (<code>sudo apt install ufw</code>). Le principe : tout refuser en entrée, puis autoriser au cas par cas. Autorisez SSH <strong>avant</strong> d'activer le pare-feu, sinon vous vous coupez l'accès :</p>
+<pre><code>sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw allow from 192.168.1.0/24 to any port 22 proto tcp
+sudo ufw enable
+sudo ufw status verbose</code></pre>
+<p>Remplacez <code>192.168.1.0/24</code> par la plage de votre réseau : regardez l'adresse du serveur avec <code>ip -4 addr</code> ; si elle commence par <code>192.168.0.</code>, la plage est <code>192.168.0.0/24</code>. SSH n'est alors accepté que depuis chez vous. Le <a href="../../outils/ufw/" rel="noopener">générateur de règles UFW</a> écrit les règles pour vos services (web, VPN, Jellyfin...) dans le bon ordre.</p>
+<p><strong>Le piège</strong> : un port publié par Docker (<code>-p 8080:80</code>, ou <code>ports: - &quot;8080:80&quot;</code> dans un compose.yaml) passe à travers UFW. Docker écrit ses propres règles iptables, qui s'appliquent avant celles d'UFW. <code>ufw status</code> ne montre rien, et pourtant le service répond à tout le réseau, et à Internet si la box redirige ce port. La correction la plus simple : publier sur l'adresse locale, puis passer par un reverse proxy ou le VPN.</p>
+<pre><code>ports:
+  - &quot;127.0.0.1:8080:80&quot;</code></pre>
+<p>Le <a href="../../outils/docker-ports/" rel="noopener">vérificateur de ports Docker</a> lit la sortie de <code>docker ps</code> ou votre compose.yaml, liste les ports ouverts à tout le réseau malgré UFW et écrit la correction.</p>
+<h2>6. Les mises à jour de sécurité, automatiquement</h2>
+<p>Un serveur à la maison est souvent oublié pendant des mois. Les correctifs de sécurité doivent donc s'installer seuls. Sur Ubuntu Server, <code>unattended-upgrades</code> est déjà là ; sur Debian, installez-le :</p>
+<pre><code>sudo apt install unattended-upgrades
+sudo dpkg-reconfigure -plow unattended-upgrades</code></pre>
+<p>Répondez « Oui » à la question. Pour vérifier qu'il travaille :</p>
+<pre><code>systemctl list-timers &#x27;apt-daily*&#x27;
+sudo ls /var/log/unattended-upgrades/</code></pre>
+<p>Deux limites à connaître. Les mises à jour du noyau ne servent qu'après un redémarrage : sur Ubuntu, le fichier <code>/var/run/reboot-required</code> apparaît quand il en faut un. Et <code>apt</code> ne met pas à jour vos conteneurs Docker : une image se met à jour avec <code>docker compose pull</code> puis <code>docker compose up -d</code>, à faire vous-même, en lisant les notes de version des services importants. Pensez aussi à la box et au NAS : leurs mises à jour se règlent dans leur propre interface.</p>
+<h2>7. Les sauvegardes 3-2-1</h2>
+<p>Un disque qui meurt, une erreur de commande, un rançongiciel, un cambriolage ou une surtension : chez soi, tous ces risques existent. La règle 3-2-1 y répond :</p>
+<ul><li><strong>3 copies</strong> de vos données : l'original et deux sauvegardes ;</li><li>sur <strong>2 supports</strong> différents (le disque du serveur et un disque USB, ou un NAS) ;</li><li>dont <strong>1 hors de la maison</strong> : chez un proche, ou chiffrée chez un hébergeur de stockage.</li></ul>
+<p>Un RAID n'est pas une sauvegarde : il recopie aussitôt une suppression ou un fichier chiffré par un rançongiciel. Une simple copie non plus, si elle écrase chaque nuit la version de la veille. Utilisez un outil qui garde plusieurs versions et chiffre la copie extérieure, comme restic ; le <a href="../../outils/restic/" rel="noopener">générateur de sauvegarde restic</a> écrit le script, le service et le minuteur systemd. Le <a href="../../outils/rsync/" rel="noopener">constructeur de commande rsync</a> suffit pour une copie locale vers un disque USB.</p>
+<p>Surtout, <strong>testez la restauration</strong> : une sauvegarde qu'on n'a jamais restaurée est une hypothèse. Une fois par mois, restaurez un dossier dans <code>/tmp</code> et comparez-le à l'original.</p>
+<h2>8. La surveillance : savoir quand quelque chose lâche</h2>
+<p>Le jour où le disque est plein ou la sauvegarde en échec, vous voulez l'apprendre par un message, pas en découvrant que plus rien ne marche. Quelques contrôles simples :</p>
+<pre><code>df -h
+systemctl --failed
+sudo smartctl -H /dev/sda
+journalctl -p err -b</code></pre>
+<p>Ils indiquent l'espace disque, les services en échec, la santé du disque (paquet <code>smartmontools</code> ; <code>/dev/nvme0</code> pour un SSD NVMe) et les erreurs depuis le dernier démarrage. Planifiez-les avec cron ou un minuteur systemd, et faites envoyer le résultat sur votre téléphone (Telegram, ntfy, mail). Pour surveiller vos services web, Uptime Kuma s'auto-héberge en un conteneur et prévient quand une page ne répond plus. Si une tâche planifiée ne se lance pas, le <a href="../cron-ne-se-lance-pas/" rel="noopener">diagnostic cron en 8 points</a> passe en revue les causes habituelles.</p>
+<h2>Vérifiez où vous en êtes</h2>
+<p>Les points 4 à 8 se contrôlent depuis le serveur. L'<a href="../../outils/audit/" rel="noopener">audit gratuit du mini-serveur</a> le fait en une minute : un script en lecture seule qui vérifie 25 points (SSH, pare-feu, fail2ban, mises à jour, sauvegardes, ports Docker exposés), donne un score sur 100 et, pour chaque problème, la commande exacte pour le corriger. Il ne voit pas la box : les points 1 à 3 restent à vérifier à la main, depuis son interface et depuis un téléphone en 4G.</p>
+<p>Pour corriger ce qu'il trouve :</p>
+<ul><li><a href="../../outils/ufw/" rel="noopener">Générateur de règles UFW</a> : les règles de pare-feu sans vous couper l'accès SSH ;</li><li><a href="../../outils/ssh-config/" rel="noopener">Générateur de fichier ~/.ssh/config</a> : la connexion par clé au quotidien ;</li><li><a href="../../outils/fail2ban/" rel="noopener">Générateur de configuration fail2ban</a> : dès qu'un service est exposé à Internet.</li></ul>
+</article>
+<aside class="produit-lie parcours"><h2>Et ensuite ?</h2><p>Ce guide reste gratuit. Si vous voulez aller plus loin, voici la suite.</p><ol><li><strong>Gratuit, si vous débutez :</strong> <a href="https://hermesjourney682.gumroad.com/l/zyaibd" rel="noopener">Kit de survie Linux : guide PDF, script et aide-mémoire</a> : guide PDF de plus de 10 pages pour se repérer dans le terminal et réparer quand ça casse, script d&#x27;installation des outils de base et aide-mémoire des commandes.</li><li><strong><a href="https://hermesjourney682.gumroad.com/l/ubnoyo" rel="noopener">Mini-serveur Linux à la maison : le guide complet (v2)</a></strong> (12 €, Gumroad) : Cette page donne la liste ; le guide complet donne le pas-à-pas pour Debian 13 et Ubuntu Server 24.04, dans le même ordre : SSH par clé (chapitre 2), UFW, fail2ban et Docker face au pare-feu (chapitre 3), mises à jour automatiques et surveillance (chapitre 4), accès à distance par VPN WireGuard (chapitre 6), sauvegardes 3-2-1 avec restic (chapitre 7). Chaque chapitre finit par une liste de vérification. <br><a class="bouton" href="https://hermesjourney682.gumroad.com/l/ubnoyo" rel="noopener">Voir le contenu (12 €)</a></li></ol><p class="note">Produits en français (PDF et fichiers), rédigés avec l'aide d'une IA et relus. Ils financent ce site.</p></aside>
+<nav class="voisins" aria-label="Outils liés"><h2>Outils liés</h2><ul><li><a href="../../outils/audit/">Audit de sécurité gratuit du mini-serveur</a></li><li><a href="../../outils/ufw/">Générateur de règles de pare-feu UFW</a></li><li><a href="../../outils/ssh-config/">Générateur de fichier ~/.ssh/config</a></li><li><a href="../../outils/fail2ban/">Générateur de configuration fail2ban (jail.local)</a></li><li><a href="../../outils/docker-ports/">Docker passe-t-il à travers mon pare-feu ? Vérificateur de ports exposés</a></li><li><a href="../../outils/restic/">Générateur de sauvegarde restic automatique</a></li></ul></nav>
+</main>
+<footer>Linux &amp; DevOps Hub : outils gratuits pour mini-serveurs Linux. Textes rédigés avec l'aide d'une IA et relus (voir <a href="../../a-propos/">À propos</a>).</footer>
+</body>
+</html>
