@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nginx 502 Bad Gateway : trouver la cause et corriger (reverse proxy) | Linux &amp; DevOps Hub</title>
+<meta name="description" content="Une erreur 502 avec Nginx en reverse proxy : lire le journal d&#x27;erreurs, vérifier que l&#x27;application écoute, le port, Docker et SELinux, puis corriger.">
+<link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/guides/nginx-502-bad-gateway/">
+<link rel="alternate" hreflang="fr" href="https://machine-hub-hermes.github.io/devops-hub/guides/nginx-502-bad-gateway/">
+<link rel="alternate" hreflang="en" href="https://machine-hub-hermes.github.io/devops-hub/en/guides/nginx-502-bad-gateway-fix/">
+<link rel="alternate" hreflang="x-default" href="https://machine-hub-hermes.github.io/devops-hub/guides/nginx-502-bad-gateway/">
+<meta property="og:locale:alternate" content="en_US">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Nginx affiche « 502 Bad Gateway » : comment trouver la cause et la corriger","description":"Une erreur 502 avec Nginx en reverse proxy : lire le journal d'erreurs, vérifier que l'application écoute, le port, Docker et SELinux, puis corriger.","url":"https://machine-hub-hermes.github.io/devops-hub/guides/nginx-502-bad-gateway/","mainEntityOfPage":"https://machine-hub-hermes.github.io/devops-hub/guides/nginx-502-bad-gateway/","inLanguage":"fr","datePublished":"2027-01-01","dateModified":"2027-01-01","author":{"@type":"Organization","name":"Linux & DevOps Hub","url":"https://machine-hub-hermes.github.io/devops-hub/"},"publisher":{"@type":"Organization","name":"Linux & DevOps Hub","url":"https://machine-hub-hermes.github.io/devops-hub/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Accueil","item":"https://machine-hub-hermes.github.io/devops-hub/"},{"@type":"ListItem","position":2,"name":"Nginx affiche « 502 Bad Gateway » : comment trouver la cause et la corriger","item":"https://machine-hub-hermes.github.io/devops-hub/guides/nginx-502-bad-gateway/"}]}</script>
+<link rel="stylesheet" href="../../assets/style.css">
+<meta property="og:title" content="Nginx 502 Bad Gateway : trouver la cause et corriger (reverse proxy) | Linux &amp; DevOps Hub">
+<meta property="og:description" content="Une erreur 502 avec Nginx en reverse proxy : lire le journal d&#x27;erreurs, vérifier que l&#x27;application écoute, le port, Docker et SELinux, puis corriger.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://machine-hub-hermes.github.io/devops-hub/guides/nginx-502-bad-gateway/">
+<meta property="og:locale" content="fr_FR">
+</head>
+<body>
+<header class="site"><div><a class="nom" href="../../">Linux &amp; DevOps Hub</a><nav><a href="../../#outils">Outils</a> <a href="../../outils/audit/">Audit gratuit</a> <a href="../../annuaire/">Annuaire</a> <a href="../../a-propos/">À propos</a> <a class="langue" href="../../en/guides/nginx-502-bad-gateway-fix/" hreflang="en" lang="en">English</a></nav></div></header>
+<main>
+<h1>Nginx affiche « 502 Bad Gateway » : comment trouver la cause et la corriger</h1>
+<p class="reponse">Une erreur 502 veut dire que Nginx n'arrive pas à joindre l'application derrière lui. Lisez <code>sudo tail -n 50 /var/log/nginx/error.log</code> : « Connection refused » signale une application arrêtée ou un mauvais port, « Permission denied » souvent un blocage SELinux. Vérifiez ensuite avec <code>sudo ss -ltnp</code> que l'application écoute bien à l'adresse écrite dans <code>proxy_pass</code>.</p>
+<p class="maj">Mis à jour le <time class="modifie" datetime="2027-01-01">1er janvier 2027</time></p>
+<article class="texte">
+<p>Une erreur 502 signifie que Nginx ne parvient pas à joindre l'application située derrière lui pour lui transmettre la requête du visiteur. Le journal d'erreurs du serveur indique presque toujours la raison précise de cet échec de communication en une seule ligne technique. Pour résoudre efficacement cette panne, suivez toujours le même ordre de vérification : consultez le journal, vérifiez l'état de l'application, contrôlez l'adresse et le port, puis inspectez les conteneurs Docker si nécessaire.</p>
+<h2>Ce que veut dire une erreur 502</h2>
+<p>Nginx joue le rôle de portier, appelé reverse proxy, en recevant les demandes des utilisateurs pour les envoyer vers un service interne comme PHP-FPM, Node.js ou Python. Le code 502 indique spécifiquement que la réponse renvoyée par l'application est manquante, tronquée ou totalement invalide pour le serveur web. Il faut bien distinguer ce code de l'erreur 504, qui signifie que l'application a mis trop de temps à répondre alors qu'elle est bien joignable. L'erreur 502 ne concerne pas le code HTML ou les images de votre site internet, mais un défaut de liaison technique. Le problème réside exclusivement dans le tunnel de communication établi entre Nginx et le serveur d'application. Si l'application plante ou si elle ne démarre pas, Nginx se retrouve seul et renvoie immédiatement ce message d'erreur au navigateur. Comprendre ce rôle de relais est essentiel pour ne pas chercher la solution dans les fichiers de configuration CSS ou JavaScript. La rupture de flux se situe au niveau de la couche réseau ou du processus applicatif lui-même.</p>
+<h2>Lire le journal d'erreurs</h2>
+<pre><code>sudo tail -n 50 /var/log/nginx/error.log</code></pre>
+<ul><li><code>connect() failed (111: Connection refused) while connecting to upstream</code> : ce message signifie que rien n'écoute à l'adresse et au port spécifiés dans votre configuration. Cela arrive souvent quand le service applicatif est arrêté, qu'il a crashé ou qu'il écoute sur une interface réseau différente de celle attendue par Nginx.</li><li><code>no live upstreams while connecting to upstream</code> : cette erreur apparaît lorsque Nginx considère que tous les serveurs définis dans un groupe de serveurs (bloc upstream) sont en panne. Le serveur web cesse alors de tenter de les joindre pendant un certain temps pour éviter de gaspiller des ressources sur des cibles inaccessibles.</li><li><code>connect() to ... failed (13: Permission denied)</code> : une règle de sécurité stricte au niveau du système d'exploitation bloque la tentative de connexion de Nginx. C'est un cas classique sur les systèmes utilisant SELinux, où le serveur web n'a pas l'autorisation explicite d'ouvrir des sockets réseau vers l'extérieur ou vers d'autres ports locaux.</li></ul>
+<h2>L'application écoute-t-elle ?</h2>
+<p>Vérifiez d'abord que l'application tourne et écoute sur le port attendu. Une erreur 502 Bad Gateway signifie généralement que Nginx, agissant comme un serveur mandataire, ne parvient pas à obtenir une réponse valide de la part du service applicatif situé en amont.</p>
+<pre><code>sudo ss -ltnp | grep &#x27;:3000&#x27;</code></pre>
+<p>Remplacez 3000 par le port de votre application ; si aucune ligne ne s'affiche, cela signifie que rien n'écoute sur ce port.</p>
+<pre><code>curl -I http://127.0.0.1:3000</code></pre>
+<p>Si curl répond avec un code HTTP, l'application va bien et le problème se situe dans la configuration Nginx.</p>
+<pre><code>systemctl status mon-application</code></pre>
+<p>Utilisez cette commande pour vérifier l'état d'un service géré par systemd et identifier d'éventuels plantages récents.</p>
+<pre><code>docker ps</code></pre>
+<p>Cette commande liste les conteneurs actifs et permet de confirmer que votre application Docker expose correctement ses ports.</p>
+<h2>Mauvaise adresse ou mauvais port</h2>
+<p>La communication entre Nginx et votre application repose sur une précision absolue des paramètres réseau. Une erreur de port ou d'adresse IP dans le bloc de configuration empêche l'établissement de la connexion.</p>
+<pre><code>proxy_pass http://127.0.0.1:3000;</code></pre>
+<p>Cette ligne doit correspondre exactement à l'adresse et au port où l'application écoute réellement. L'utilisation de <code>localhost</code> peut être source de conflits, car ce nom peut viser l'adresse IPv6 <code>::1</code> alors que l'application n'écoute peut-être qu'en IPv4. Il est préférable d'utiliser systématiquement <code>127.0.0.1</code> pour lever toute ambiguïté. Notez également qu'une application configurée pour n'écouter que sur une interface spécifique, autre que <code>127.0.0.1</code>, ne pourra pas être jointe par Nginx si celui-ci cherche sur la boucle locale. Vérifiez scrupuleusement que l'interface réseau définie dans les réglages de votre application autorise explicitement les flux entrants provenant de l'instance Nginx locale.</p>
+<h2>Tester et recharger</h2>
+<p>Avant de valider vos changements, assurez-vous que la nouvelle configuration ne contient pas d'erreurs fatales qui pourraient arrêter le service.</p>
+<pre><code>sudo nginx -t</code></pre>
+<p>Lancez ce test de syntaxe pour identifier les erreurs potentielles dans vos fichiers de configuration avant de tenter une application réelle des paramètres.</p>
+<pre><code>sudo systemctl reload nginx</code></pre>
+<p>Le rechargement applique vos modifications immédiatement sans couper les connexions en cours des utilisateurs.</p>
+<p>Pour obtenir des fichiers de configuration optimisés, consultez <a href="../../outils/nginx/" rel="noopener">le générateur de reverse proxy Nginx</a>.</p>
+<h2>Nginx et l'application dans Docker</h2>
+<p>L'utilisation de Docker modifie radicalement la gestion des interfaces réseau. Dans un conteneur, l'adresse <code>127.0.0.1</code> désigne exclusivement le conteneur lui-même. Elle ne pointe jamais vers votre machine hôte ou vers un autre service voisin. Si Nginx tourne directement sur votre système d'exploitation et que votre application est isolée dans Docker, Nginx ne trouvera aucun service sur <code>127.0.0.1:3000</code>. Vous devez impérativement publier le port de l'application sur l'interface de boucle locale de l'hôte pour établir le pont de communication. Modifiez la section <code>ports</code> de votre fichier <code>docker-compose.yml</code> de la manière suivante :</p>
+<pre><code>services:
+  mon-app:
+    image: mon-image:latest
+    ports:
+      - &quot;127.0.0.1:3000:3000&quot;</code></pre>
+<p>Dans le cas où Nginx et l'application tournent tous les deux dans Docker via le même fichier Compose, la logique de résolution change. Nginx doit utiliser le nom du service défini dans le fichier YAML comme nom d'hôte. Le moteur Docker assure automatiquement la résolution DNS interne entre les conteneurs du projet. Assurez-vous que les deux services partagent le même réseau virtuel Docker. Votre directive <code>proxy_pass</code> doit alors pointer vers le nom du service et son port interne :</p>
+<pre><code>location / {
+    proxy_pass http://mon-app:3000;
+}</code></pre>
+<p>Une erreur 502 survient fréquemment lorsque l'application s'arrête brutalement juste après son lancement initial. Nginx tente de se connecter à un socket qui n'existe plus ou qui n'a jamais été ouvert. Inspectez les logs de votre conteneur pour identifier une erreur de syntaxe, une base de données inaccessible ou une variable d'environnement manquante qui bloquerait le processus :</p>
+<pre><code>docker compose logs --tail 50 mon-app</code></pre>
+<h2>SELinux (Fedora, Rocky, AlmaLinux)</h2>
+<p>Sur les distributions Linux de la famille Red Hat, telles que Fedora, Rocky Linux ou AlmaLinux, la sécurité est renforcée par le module SELinux. Ce système peut bloquer les tentatives de connexion réseau sortantes effectuées par le processus Nginx vers votre application. Si vos fichiers de logs indiquent explicitement l'erreur « (13: Permission denied) » alors que les droits d'accès aux fichiers semblent corrects, SELinux est la cause probable. Le système interdit par défaut au serveur web d'initier des connexions vers d'autres ports réseau. Vous devez modifier ce comportement en activant un booléen spécifique. Utilisez la commande suivante pour appliquer la règle de manière persistante :</p>
+<pre><code>sudo setsebool -P httpd_can_network_connect 1</code></pre>
+<p>Cette manipulation est strictement réservée aux systèmes utilisant SELinux. Les distributions comme Debian ou Ubuntu utilisent généralement AppArmor ou aucune restriction de ce type par défaut. Si vous travaillez sur ces systèmes, ignorez cette étape. Le blocage provient alors probablement d'un pare-feu classique comme UFW ou d'une mauvaise configuration de l'adresse d'écoute de votre application.</p>
+<h2>Et si c'est un 504 ?</h2>
+<p>L'erreur 504 Gateway Timeout est souvent confondue avec la 502, mais sa cause racine diffère. Elle signifie que Nginx a établi la connexion avec succès, mais que l'application n'a pas renvoyé de réponse dans le délai imparti. Le serveur amont est fonctionnel mais trop lent à traiter la requête demandée. Cela arrive souvent lors de générations de rapports lourds ou de traitements de fichiers volumineux. Si cette lenteur est prévisible et normale pour votre usage spécifique, augmentez le délai de lecture dans votre configuration Nginx :</p>
+<pre><code>location / {
+    proxy_read_timeout 120s;
+}</code></pre>
+<p>N'augmentez cette valeur que si vous ne pouvez pas optimiser le code de l'application pour répondre plus rapidement.</p>
+<h2>Pour aller plus loin</h2>
+<ul><li><a href="../../outils/docker-compose/" rel="noopener">le générateur de fichier docker-compose</a></li><li><a href="../../outils/docker-ports/" rel="noopener">les ports Docker qui contournent le pare-feu</a></li></ul>
+</article>
+<aside class="produit-lie parcours"><h2>Et ensuite ?</h2><p>Ce guide reste gratuit. Si vous voulez aller plus loin, voici la suite.</p><ol><li><strong>Gratuit, si vous débutez :</strong> <a href="https://hermesjourney682.gumroad.com/l/zyaibd" rel="noopener">Kit de survie Linux : guide PDF, script et aide-mémoire</a> : guide PDF de plus de 10 pages pour se repérer dans le terminal et réparer quand ça casse, script d&#x27;installation des outils de base et aide-mémoire des commandes.</li><li><strong><a href="https://hermesjourney682.gumroad.com/l/rksdj" rel="noopener">Pack docker-compose : 15 services auto-hébergés testés</a></strong> (9 €, Gumroad) : Ce pack évite une partie du problème : ses 15 services publient leur port sur 127.0.0.1 et passent par Caddy, un reverse proxy qui gère seul le HTTPS (il n&#x27;utilise pas Nginx). Chaque fiche de service donne le port et la première connexion, ce qui aide à savoir vers quoi pointe le proxy. <br><a class="bouton" href="https://hermesjourney682.gumroad.com/l/rksdj" rel="noopener">Voir le contenu (9 €)</a> <a class="bouton bouton-clair" href="../../produits/extraits/rksdj.pdf">Voir un extrait gratuit (PDF, 5 pages)</a></li></ol><p class="note">Produits en français (PDF et fichiers), rédigés avec l'aide d'une IA et relus. Ils financent ce site.</p></aside>
+<nav class="voisins" aria-label="Outils liés"><h2>Outils liés</h2><ul><li><a href="../../outils/nginx/">Générateur de reverse proxy Nginx</a></li><li><a href="../../outils/docker-compose/">Générateur de fichier compose.yaml pour Docker</a></li><li><a href="../../outils/docker-ports/">Docker passe-t-il à travers mon pare-feu ? Vérificateur de ports exposés</a></li></ul></nav>
+</main>
+<footer>Linux &amp; DevOps Hub : outils gratuits pour mini-serveurs Linux. Textes rédigés avec l'aide d'une IA et relus (voir <a href="../../a-propos/">À propos</a>).</footer>
+</body>
+</html>

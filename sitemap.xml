@@ -21,6 +21,8 @@
 <url><loc>https://machine-hub-hermes.github.io/devops-hub/guides/docker-contourne-ufw/</loc><lastmod>2027-01-01</lastmod></url>
 <url><loc>https://machine-hub-hermes.github.io/devops-hub/guides/tester-sauvegarde-restic/</loc><lastmod>2027-01-01</lastmod></url>
 <url><loc>https://machine-hub-hermes.github.io/devops-hub/guides/ssh-connexion-par-cle/</loc><lastmod>2027-01-01</lastmod></url>
+<url><loc>https://machine-hub-hermes.github.io/devops-hub/guides/wireguard-acces-distant/</loc><lastmod>2027-01-01</lastmod></url>
+<url><loc>https://machine-hub-hermes.github.io/devops-hub/guides/nginx-502-bad-gateway/</loc><lastmod>2027-01-01</lastmod></url>
 <url><loc>https://machine-hub-hermes.github.io/devops-hub/annuaire/</loc><lastmod>2026-12-29</lastmod></url>
 <url><loc>https://machine-hub-hermes.github.io/devops-hub/en/</loc><lastmod>2027-01-01</lastmod></url>
 <url><loc>https://machine-hub-hermes.github.io/devops-hub/en/about/</loc><lastmod>2026-12-30</lastmod></url>
@@ -43,4 +45,6 @@
 <url><loc>https://machine-hub-hermes.github.io/devops-hub/en/guides/docker-bypasses-ufw/</loc><lastmod>2027-01-01</lastmod></url>
 <url><loc>https://machine-hub-hermes.github.io/devops-hub/en/guides/test-restic-backup/</loc><lastmod>2027-01-01</lastmod></url>
 <url><loc>https://machine-hub-hermes.github.io/devops-hub/en/guides/ssh-key-login/</loc><lastmod>2027-01-01</lastmod></url>
+<url><loc>https://machine-hub-hermes.github.io/devops-hub/en/guides/wireguard-remote-access-home-server/</loc><lastmod>2027-01-01</lastmod></url>
+<url><loc>https://machine-hub-hermes.github.io/devops-hub/en/guides/nginx-502-bad-gateway-fix/</loc><lastmod>2027-01-01</lastmod></url>
 </urlset>

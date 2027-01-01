@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accéder à son serveur maison à distance avec WireGuard (sans ouvrir de ports) | Linux &amp; DevOps Hub</title>
+<meta name="description" content="Installer WireGuard sur un mini-serveur Linux, ouvrir un seul port UDP, ajouter un téléphone ou un portable et tester la connexion : la marche à suivre.">
+<link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/guides/wireguard-acces-distant/">
+<link rel="alternate" hreflang="fr" href="https://machine-hub-hermes.github.io/devops-hub/guides/wireguard-acces-distant/">
+<link rel="alternate" hreflang="en" href="https://machine-hub-hermes.github.io/devops-hub/en/guides/wireguard-remote-access-home-server/">
+<link rel="alternate" hreflang="x-default" href="https://machine-hub-hermes.github.io/devops-hub/guides/wireguard-acces-distant/">
+<meta property="og:locale:alternate" content="en_US">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Accéder à son serveur maison depuis l'extérieur avec un VPN WireGuard","description":"Installer WireGuard sur un mini-serveur Linux, ouvrir un seul port UDP, ajouter un téléphone ou un portable et tester la connexion : la marche à suivre.","url":"https://machine-hub-hermes.github.io/devops-hub/guides/wireguard-acces-distant/","mainEntityOfPage":"https://machine-hub-hermes.github.io/devops-hub/guides/wireguard-acces-distant/","inLanguage":"fr","datePublished":"2027-01-01","dateModified":"2027-01-01","author":{"@type":"Organization","name":"Linux & DevOps Hub","url":"https://machine-hub-hermes.github.io/devops-hub/"},"publisher":{"@type":"Organization","name":"Linux & DevOps Hub","url":"https://machine-hub-hermes.github.io/devops-hub/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Accueil","item":"https://machine-hub-hermes.github.io/devops-hub/"},{"@type":"ListItem","position":2,"name":"Accéder à son serveur maison depuis l'extérieur avec un VPN WireGuard","item":"https://machine-hub-hermes.github.io/devops-hub/guides/wireguard-acces-distant/"}]}</script>
+<link rel="stylesheet" href="../../assets/style.css">
+<meta property="og:title" content="Accéder à son serveur maison à distance avec WireGuard (sans ouvrir de ports) | Linux &amp; DevOps Hub">
+<meta property="og:description" content="Installer WireGuard sur un mini-serveur Linux, ouvrir un seul port UDP, ajouter un téléphone ou un portable et tester la connexion : la marche à suivre.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://machine-hub-hermes.github.io/devops-hub/guides/wireguard-acces-distant/">
+<meta property="og:locale" content="fr_FR">
+</head>
+<body>
+<header class="site"><div><a class="nom" href="../../">Linux &amp; DevOps Hub</a><nav><a href="../../#outils">Outils</a> <a href="../../outils/audit/">Audit gratuit</a> <a href="../../annuaire/">Annuaire</a> <a href="../../a-propos/">À propos</a> <a class="langue" href="../../en/guides/wireguard-remote-access-home-server/" hreflang="en" lang="en">English</a></nav></div></header>
+<main>
+<h1>Accéder à son serveur maison depuis l&#x27;extérieur avec un VPN WireGuard</h1>
+<p class="reponse">Installez WireGuard sur le serveur, créez une paire de clés par appareil et redirigez un seul port UDP (51820) de la box vers le serveur. Ajoutez ensuite un bloc <code>[Peer]</code> par téléphone ou portable, puis testez depuis la 4G avec <code>ping 10.8.0.1</code>. <code>sudo wg show</code> doit afficher un « latest handshake » récent : sinon, vérifiez d'abord la redirection du port et les clés.</p>
+<p class="maj">Mis à jour le <time class="modifie" datetime="2027-01-01">1er janvier 2027</time></p>
+<article class="texte">
+<p>L'installation d'un VPN WireGuard permet d'accéder à vos ressources personnelles sans exposer directement votre serveur SSH ou vos services web sur l'internet public. Cette méthode limite la surface d'attaque en ne laissant ouvert qu'un unique port UDP sur votre routeur. Seuls vos appareils munis d'une clé cryptographique valide peuvent alors franchir cette porte sécurisée pour rejoindre votre réseau domestique.</p>
+<h2>Pourquoi un VPN plutôt qu'un port ouvert</h2>
+<p>Exposer un service directement sur Internet revient à laisser une porte visible par tous les robots malveillants du réseau. L'utilisation de WireGuard agit comme un sas de sécurité invisible qui filtre les connexions avant même qu'elles n'atteignent vos applications sensibles. Cette approche centralise la sécurité sur un seul point d'entrée robuste et moderne, facilitant grandement la surveillance de votre infrastructure.</p>
+<ul><li>Un port SSH laissé ouvert sur le web subit des milliers de tentatives de connexion par force brute chaque jour, ce qui sature vos journaux système et augmente inutilement les risques d'intrusion réussie.</li><li>Le protocole WireGuard est conçu pour rester totalement silencieux et ne répond à aucun paquet réseau s'il ne contient pas une signature cryptographique correcte, rendant votre serveur invisible aux scanners de ports automatisés.</li><li>Vos services comme Nextcloud, Vaultwarden ou vos partages de fichiers restent uniquement accessibles sur votre réseau local privé, ce qui supprime le besoin de gérer des configurations complexes ou des certificats SSL publics pour chaque outil individuel.</li></ul>
+<h2>Avant de commencer</h2>
+<ul><li>Un mini-serveur fonctionnant sous une distribution Linux stable comme Debian ou Ubuntu, configuré avec un utilisateur possédant les droits sudo pour exécuter les tâches d'administration et installer les paquets logiciels requis pour le tunnel.</li><li>Un accès complet aux paramètres de configuration de votre box internet ou de votre routeur personnel afin de mettre en place une redirection de port pour le trafic UDP sur le port 51820 vers l'adresse IP locale de votre serveur.</li><li>Une adresse IP publique fixe attribuée par votre fournisseur d'accès ou, à défaut, un nom de domaine dynamique (DDNS) configuré pour pointer vers votre domicile afin de permettre la connexion depuis l'extérieur de votre réseau habituel.</li><li>Une session SSH active et stable sur votre serveur que vous devez impérativement conserver ouverte pendant toute la durée de l'opération pour intervenir immédiatement en cas de coupure accidentelle de la connectivité réseau ou d'erreur de manipulation.</li></ul>
+<h2>Installer WireGuard et créer les clés</h2>
+<p>Exécutez les commandes suivantes pour préparer l'environnement de sécurité de votre serveur.</p>
+<p><code>sudo apt install wireguard</code> Cette commande installe le paquet logiciel nécessaire pour faire fonctionner le protocole VPN sur votre système Debian ou Ubuntu.</p>
+<p><code>umask 077</code> Cette instruction définit les permissions de fichiers pour garantir que seules les clés privées restent accessibles par l'utilisateur root.</p>
+<p><code>wg genkey | sudo tee /etc/wireguard/serveur.key | wg pubkey | sudo tee /etc/wireguard/serveur.pub</code> La première ligne génère la clé privée, que vous devez garder secrète et ne jamais partager avec quiconque. La seconde ligne génère la clé publique, que vous transmettreez aux appareils clients pour établir la connexion.</p>
+<h2>Configurer le serveur</h2>
+<p>Vous devez maintenant créer le fichier de configuration principal situé dans le répertoire système. Créez le fichier /etc/wireguard/wg0.conf et insérez le contenu exact suivant :</p>
+<pre><code>[Interface]
+Address = 10.8.0.1/24
+ListenPort = 51820
+PrivateKey = &lt;contenu de serveur.key&gt;</code></pre>
+<p>Chaque paramètre possède une fonction précise pour le fonctionnement du tunnel :</p>
+<ul><li>Address = Cette valeur définit l'adresse IP interne du serveur au sein du réseau privé virtuel que vous créez.</li><li>ListenPort = Ce chiffre représente le port UDP unique que vous devez configurer pour accepter les connexions entrantes.</li><li>PrivateKey = Cette ligne contient la clé secrète générée précédemment pour authentifier votre serveur auprès des clients.</li></ul>
+<h2>Démarrer et ouvrir le port</h2>
+<p>Activez le service et configurez le pare-feu pour autoriser le trafic VPN.</p>
+<p><code>sudo systemctl enable --now wg-quick@wg0</code> Cette commande démarre immédiatement le service VPN et configure le système pour relancer automatiquement l'interface à chaque redémarrage du serveur.</p>
+<p><code>sudo ufw allow 51820/udp</code> Cette commande configure le pare-feu UFW pour autoriser exclusivement le trafic entrant sur le port UDP spécifique utilisé par WireGuard.</p>
+<p><code>sudo wg show</code> Cette commande affiche les détails techniques de l'interface active, confirmant que le port d'écoute est bien ouvert et fonctionnel.</p>
+<p>Utilisez <a href="../../outils/wireguard/" rel="noopener">le générateur de configuration WireGuard</a> pour créer les fichiers clients.</p>
+<h2>Ajouter un téléphone ou un portable</h2>
+<p>Générez une paire de clés spécifique pour chaque nouvel appareil. Utilisez l'application officielle WireGuard sur un smartphone ou lancez la commande <code>wg genkey</code> sur un ordinateur portable pour obtenir votre clé privée. Déduisez-en la clé publique correspondante. Sur le serveur, ouvrez le fichier de configuration <code>/etc/wireguard/wg0.conf</code>. Ajoutez le bloc suivant à la fin du fichier pour déclarer ce nouvel équipement :</p>
+<pre><code>[Peer]
+PublicKey = &lt;clé publique de l&#x27;appareil&gt;
+AllowedIPs = 10.8.0.2/32</code></pre>
+<p>Appliquez la nouvelle configuration en redémarrant le service :</p>
+<pre><code>sudo systemctl restart wg-quick@wg0</code></pre>
+<p>Configurez maintenant l'application ou le fichier sur votre appareil client avec les paramètres suivants :</p>
+<pre><code>[Interface]
+PrivateKey = &lt;clé privée de l&#x27;appareil&gt;
+Address = 10.8.0.2/24
+
+[Peer]
+PublicKey = &lt;clé publique du serveur&gt;
+Endpoint = mon-domaine.example:51820
+AllowedIPs = 10.8.0.1/32
+PersistentKeepalive = 25</code></pre>
+<ul><li>La clé privée de l'appareil doit rester secrète et ne jamais être copiée sur le serveur.</li><li>L'adresse IP 10.8.0.2 doit être unique et ne pas entrer en conflit avec d'autres clients.</li><li>AllowedIPs limité au serveur : seul le trafic vers la maison passe par le VPN.</li><li>Le paramètre PersistentKeepalive maintient la session active à travers les pare-feux en envoyant un paquet régulier.</li></ul>
+<h2>Tester la connexion</h2>
+<p>Désactivez le Wi-Fi de votre appareil mobile pour basculer sur le réseau 4G ou 5G. Activez le tunnel dans l'interface WireGuard. Lancez un test de réponse vers l'adresse privée du serveur pour valider la route :</p>
+<pre><code>ping 10.8.0.1</code></pre>
+<p>Si les paquets reviennent, la liaison est établie. Sur le serveur, vérifiez l'état technique du tunnel avec cette commande :</p>
+<pre><code>sudo wg show</code></pre>
+<p>Observez la ligne nommée « latest handshake ». Elle doit indiquer une valeur récente, prouvant que le serveur et le client ont réussi à échanger leurs clés de chiffrement et que la communication bidirectionnelle est opérationnelle.</p>
+<h2>Si ça ne marche pas</h2>
+<ul><li>L'absence de la mention « latest handshake » signifie généralement que la redirection UDP de la box est fausse ou le port est fermé.</li><li>Une erreur classique consiste à utiliser des clés publiques inversées entre le serveur et l'appareil.</li><li>Une simple faute de frappe dans le champ Endpoint (nom de domaine ou port) empêche toute initialisation de la connexion.</li><li>Si les pages se chargent mal malgré un tunnel actif, essayez d'ajouter la ligne MTU = 1280 dans la section [Interface] du client.</li></ul>
+<h2>Et ensuite</h2>
+<p>Une fois le VPN testé, augmentez le niveau de sécurité de votre installation. Connectez-vous désormais à votre serveur en SSH en utilisant l'adresse IP interne 10.8.0.1. Vous pouvez alors fermer le port 22 côté Internet pour le masquer totalement sur le réseau public :</p>
+<pre><code>sudo ufw delete allow 22/tcp</code></pre>
+<p>Gardez impérativement une session SSH ouverte lors de cette modification. Testez immédiatement une nouvelle connexion via le VPN avant de fermer la session actuelle pour éviter de perdre l'accès à votre machine. Pour aller plus loin, consultez la documentation sur <a href="../../outils/ufw/" rel="noopener">UFW</a> et utilisez <a href="../../outils/ssh-config/" rel="noopener">le générateur de ~/.ssh/config</a> pour automatiser vos accès sécurisés.</p>
+</article>
+<aside class="produit-lie parcours"><h2>Et ensuite ?</h2><p>Ce guide reste gratuit. Si vous voulez aller plus loin, voici la suite.</p><ol><li><strong>Gratuit, si vous débutez :</strong> <a href="https://hermesjourney682.gumroad.com/l/zyaibd" rel="noopener">Kit de survie Linux : guide PDF, script et aide-mémoire</a> : guide PDF de plus de 10 pages pour se repérer dans le terminal et réparer quand ça casse, script d&#x27;installation des outils de base et aide-mémoire des commandes.</li><li><strong><a href="https://hermesjourney682.gumroad.com/l/ubnoyo" rel="noopener">Mini-serveur Linux à la maison : le guide complet (v2)</a></strong> (12 €, Gumroad) : Le chapitre 6 du guide complet reprend l&#x27;accès à distance pas à pas : faut-il exposer son serveur, VPN WireGuard, Caddy en reverse proxy pour le HTTPS, que faire sans nom de domaine et quand l&#x27;IP change, avec une liste de vérification. Les autres chapitres couvrent SSH, pare-feu, mises à jour, Docker et sauvegardes. <br><a class="bouton" href="https://hermesjourney682.gumroad.com/l/ubnoyo" rel="noopener">Voir le contenu (12 €)</a> <a class="bouton bouton-clair" href="../../produits/extraits/ubnoyo.pdf">Voir un extrait gratuit (PDF, 5 pages)</a></li></ol><p class="note">Produits en français (PDF et fichiers), rédigés avec l'aide d'une IA et relus. Ils financent ce site.</p></aside>
+<nav class="voisins" aria-label="Outils liés"><h2>Outils liés</h2><ul><li><a href="../../outils/wireguard/">Générateur de configuration WireGuard (serveur et clients)</a></li><li><a href="../../outils/ufw/">Générateur de règles de pare-feu UFW</a></li><li><a href="../../outils/ssh-config/">Générateur de fichier ~/.ssh/config</a></li></ul></nav>
+</main>
+<footer>Linux &amp; DevOps Hub : outils gratuits pour mini-serveurs Linux. Textes rédigés avec l'aide d'une IA et relus (voir <a href="../../a-propos/">À propos</a>).</footer>
+</body>
+</html>
