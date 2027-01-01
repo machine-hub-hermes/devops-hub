@@ -6,6 +6,10 @@
 <title>Tester sa sauvegarde restic : check et restauration d&#x27;essai | Linux &amp; DevOps Hub</title>
 <meta name="description" content="Une sauvegarde jamais restaurée n&#x27;est pas une sauvegarde. restic check, check --read-data-subset et restauration d&#x27;essai avec --target : la routine à suivre.">
 <link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/guides/tester-sauvegarde-restic/">
+<link rel="alternate" hreflang="fr" href="https://machine-hub-hermes.github.io/devops-hub/guides/tester-sauvegarde-restic/">
+<link rel="alternate" hreflang="en" href="https://machine-hub-hermes.github.io/devops-hub/en/guides/test-restic-backup/">
+<link rel="alternate" hreflang="x-default" href="https://machine-hub-hermes.github.io/devops-hub/guides/tester-sauvegarde-restic/">
+<meta property="og:locale:alternate" content="en_US">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Tester sa sauvegarde restic : vérifier le dépôt et restaurer un fichier","description":"Une sauvegarde jamais restaurée n'est pas une sauvegarde. restic check, check --read-data-subset et restauration d'essai avec --target : la routine à suivre.","url":"https://machine-hub-hermes.github.io/devops-hub/guides/tester-sauvegarde-restic/","mainEntityOfPage":"https://machine-hub-hermes.github.io/devops-hub/guides/tester-sauvegarde-restic/","inLanguage":"fr","datePublished":"2027-01-01","dateModified":"2027-01-01","author":{"@type":"Organization","name":"Linux & DevOps Hub","url":"https://machine-hub-hermes.github.io/devops-hub/"},"publisher":{"@type":"Organization","name":"Linux & DevOps Hub","url":"https://machine-hub-hermes.github.io/devops-hub/"}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Accueil","item":"https://machine-hub-hermes.github.io/devops-hub/"},{"@type":"ListItem","position":2,"name":"Tester sa sauvegarde restic : vérifier le dépôt et restaurer un fichier","item":"https://machine-hub-hermes.github.io/devops-hub/guides/tester-sauvegarde-restic/"}]}</script>
 <link rel="stylesheet" href="../../assets/style.css">
@@ -16,7 +20,7 @@
 <meta property="og:locale" content="fr_FR">
 </head>
 <body>
-<header class="site"><div><a class="nom" href="../../">Linux &amp; DevOps Hub</a><nav><a href="../../#outils">Outils</a> <a href="../../outils/audit/">Audit gratuit</a> <a href="../../annuaire/">Annuaire</a> <a href="../../a-propos/">À propos</a> <a class="langue" href="../../en/" hreflang="en" lang="en">English</a></nav></div></header>
+<header class="site"><div><a class="nom" href="../../">Linux &amp; DevOps Hub</a><nav><a href="../../#outils">Outils</a> <a href="../../outils/audit/">Audit gratuit</a> <a href="../../annuaire/">Annuaire</a> <a href="../../a-propos/">À propos</a> <a class="langue" href="../../en/guides/test-restic-backup/" hreflang="en" lang="en">English</a></nav></div></header>
 <main>
 <h1>Tester sa sauvegarde restic : vérifier le dépôt et restaurer un fichier</h1>
 <p class="reponse">Une sauvegarde ne vaut que si elle se restaure. Lancez <code>restic check</code> pour vérifier la structure du dépôt, <code>restic check --read-data-subset=5%</code> pour relire une partie des données, puis restaurez un dossier ailleurs avec <code>restic restore latest --target /tmp/essai</code> et comparez-le à l'original (<code>diff -r</code>). À refaire chaque mois, par exemple avec un minuteur systemd.</p>

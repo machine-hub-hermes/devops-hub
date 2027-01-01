@@ -6,6 +6,10 @@
 <title>Docker contourne UFW : vérifier et fermer les ports exposés | Linux &amp; DevOps Hub</title>
 <meta name="description" content="UFW indique « deny » mais le port d&#x27;un conteneur reste ouvert ? Pourquoi Docker passe devant UFW, comment le vérifier et trois façons de fermer le port.">
 <link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/guides/docker-contourne-ufw/">
+<link rel="alternate" hreflang="fr" href="https://machine-hub-hermes.github.io/devops-hub/guides/docker-contourne-ufw/">
+<link rel="alternate" hreflang="en" href="https://machine-hub-hermes.github.io/devops-hub/en/guides/docker-bypasses-ufw/">
+<link rel="alternate" hreflang="x-default" href="https://machine-hub-hermes.github.io/devops-hub/guides/docker-contourne-ufw/">
+<meta property="og:locale:alternate" content="en_US">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Docker contourne le pare-feu UFW : comment le vérifier et le corriger","description":"UFW indique « deny » mais le port d'un conteneur reste ouvert ? Pourquoi Docker passe devant UFW, comment le vérifier et trois façons de fermer le port.","url":"https://machine-hub-hermes.github.io/devops-hub/guides/docker-contourne-ufw/","mainEntityOfPage":"https://machine-hub-hermes.github.io/devops-hub/guides/docker-contourne-ufw/","inLanguage":"fr","datePublished":"2027-01-01","dateModified":"2027-01-01","author":{"@type":"Organization","name":"Linux & DevOps Hub","url":"https://machine-hub-hermes.github.io/devops-hub/"},"publisher":{"@type":"Organization","name":"Linux & DevOps Hub","url":"https://machine-hub-hermes.github.io/devops-hub/"}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Accueil","item":"https://machine-hub-hermes.github.io/devops-hub/"},{"@type":"ListItem","position":2,"name":"Docker contourne le pare-feu UFW : comment le vérifier et le corriger","item":"https://machine-hub-hermes.github.io/devops-hub/guides/docker-contourne-ufw/"}]}</script>
 <link rel="stylesheet" href="../../assets/style.css">
@@ -16,7 +20,7 @@
 <meta property="og:locale" content="fr_FR">
 </head>
 <body>
-<header class="site"><div><a class="nom" href="../../">Linux &amp; DevOps Hub</a><nav><a href="../../#outils">Outils</a> <a href="../../outils/audit/">Audit gratuit</a> <a href="../../annuaire/">Annuaire</a> <a href="../../a-propos/">À propos</a> <a class="langue" href="../../en/" hreflang="en" lang="en">English</a></nav></div></header>
+<header class="site"><div><a class="nom" href="../../">Linux &amp; DevOps Hub</a><nav><a href="../../#outils">Outils</a> <a href="../../outils/audit/">Audit gratuit</a> <a href="../../annuaire/">Annuaire</a> <a href="../../a-propos/">À propos</a> <a class="langue" href="../../en/guides/docker-bypasses-ufw/" hreflang="en" lang="en">English</a></nav></div></header>
 <main>
 <h1>Docker contourne le pare-feu UFW : comment le vérifier et le corriger</h1>
 <p class="reponse">Docker publie les ports par ses propres règles iptables, dans la chaîne <code>FORWARD</code>, alors qu'UFW filtre la chaîne <code>INPUT</code> : un port publié avec <code>-p</code> ou <code>ports:</code> reste ouvert malgré <code>ufw deny</code>. Le plus simple est de publier le port sur <code>127.0.0.1</code> quand un reverse proxy local y accède ; sinon, filtrez dans la chaîne <code>DOCKER-USER</code> (fichier <code>/etc/ufw/after.rules</code>). Contrôlez ensuite depuis une autre machine avec <code>nmap</code> ou <code>nc -zv</code>.</p>

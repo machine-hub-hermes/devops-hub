@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SSH Key Login: Create, Copy, Disable the Password | Linux &amp; DevOps Hub</title>
+<meta name="description" content="Create an ed25519 key, copy it with ssh-copy-id, test it, then turn off password login in sshd_config without losing access: the steps in order.">
+<link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/en/guides/ssh-key-login/">
+<link rel="alternate" hreflang="fr" href="https://machine-hub-hermes.github.io/devops-hub/guides/ssh-connexion-par-cle/">
+<link rel="alternate" hreflang="en" href="https://machine-hub-hermes.github.io/devops-hub/en/guides/ssh-key-login/">
+<link rel="alternate" hreflang="x-default" href="https://machine-hub-hermes.github.io/devops-hub/guides/ssh-connexion-par-cle/">
+<meta property="og:locale:alternate" content="fr_FR">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Log in over SSH with a key and disable the password without locking yourself out","description":"Create an ed25519 key, copy it with ssh-copy-id, test it, then turn off password login in sshd_config without losing access: the steps in order.","url":"https://machine-hub-hermes.github.io/devops-hub/en/guides/ssh-key-login/","mainEntityOfPage":"https://machine-hub-hermes.github.io/devops-hub/en/guides/ssh-key-login/","inLanguage":"en","datePublished":"2027-01-01","dateModified":"2027-01-01","author":{"@type":"Organization","name":"Linux & DevOps Hub","url":"https://machine-hub-hermes.github.io/devops-hub/en/"},"publisher":{"@type":"Organization","name":"Linux & DevOps Hub","url":"https://machine-hub-hermes.github.io/devops-hub/en/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://machine-hub-hermes.github.io/devops-hub/en/"},{"@type":"ListItem","position":2,"name":"Log in over SSH with a key and disable the password without locking yourself out","item":"https://machine-hub-hermes.github.io/devops-hub/en/guides/ssh-key-login/"}]}</script>
+<link rel="stylesheet" href="../../../assets/style.css">
+<meta property="og:title" content="SSH Key Login: Create, Copy, Disable the Password | Linux &amp; DevOps Hub">
+<meta property="og:description" content="Create an ed25519 key, copy it with ssh-copy-id, test it, then turn off password login in sshd_config without losing access: the steps in order.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://machine-hub-hermes.github.io/devops-hub/en/guides/ssh-key-login/">
+<meta property="og:locale" content="en_US">
+</head>
+<body>
+<header class="site"><div><a class="nom" href="../../../en/">Linux &amp; DevOps Hub</a><nav><a href="../../../en/#tools">Tools</a> <a href="../../../en/tools/audit/">Free audit</a> <a href="../../../en/about/">About</a> <a class="langue" href="../../../guides/ssh-connexion-par-cle/" hreflang="fr" lang="fr">Français</a></nav></div></header>
+<main>
+<h1>Log in over SSH with a key and disable the password without locking yourself out</h1>
+<p class="reponse">Create a key with <code>ssh-keygen -t ed25519</code>, copy it to the server with <code>ssh-copy-id user@server</code>, then check in a new window that key login works. Only then set <code>PasswordAuthentication no</code> in the sshd configuration, test it with <code>sudo sshd -t</code> and restart SSH while keeping the first session open. In that order, a mistake cannot lock you out.</p>
+<p class="maj">Updated <time class="modifie" datetime="2027-01-01">January 1, 2027</time></p>
+<article class="texte">
+<p>The SSH key replaces the password, protects against brute-force attacks, and can be set up in 10 minutes. The order of steps matters, because disabling the password before testing the key can lock you out. Follow each instruction rigorously to secure your access.</p>
+<h2>Before you begin</h2>
+<p>Keep an SSH session open throughout the entire operation and know how to access the server as a backup via a physical screen and keyboard or through your host's console.</p>
+<ul><li>Never close your current terminal until you have validated the key-based connection in a new window.</li><li>Verify that you have administrator rights on your Debian or Ubuntu mini-server.</li><li>Clearly identify the user directory on your local machine and on the remote machine.</li></ul>
+<h2>Step 1: create the key on your computer</h2>
+<p>Open a terminal on your personal machine and type the following command:</p>
+<pre><code>ssh-keygen -t ed25519 -C &quot;my-laptop&quot;</code></pre>
+<p>The system asks you to enter a passphrase. This passphrase is strongly recommended to encrypt your private key on the disk and prevent its use if your personal computer is compromised.</p>
+<p>The operation generates two distinct files in the hidden <code>~/.ssh</code> folder of your workstation. The first file is named <code>id_ed25519</code>: this is your private key, strictly confidential, which you must never copy or send to anyone. The second file is named <code>id_ed25519.pub</code>: this is your public key, meaning the harmless certificate that will be installed on the remote server so it recognizes you.</p>
+<h2>Step 2: copy the key to the server</h2>
+<p>Transfer your public key to the Debian or Ubuntu mini-server. Execute this command from your local machine:</p>
+<pre><code>ssh-copy-id -i ~/.ssh/id_ed25519.pub max@192.168.1.50</code></pre>
+<p>Replace <code>max</code> with your username and <code>192.168.1.50</code> with your server's IP address.</p>
+<p>If the <code>ssh-copy-id</code> tool does not exist on your system, notably on Windows, manually copy the content of your <code>.pub</code> file to the end of the <code>~/.ssh/authorized_keys</code> file on the server. On the remote server, then make sure that permissions are strict to guarantee the security of the connection:</p>
+<pre><code>chmod 700 ~/.ssh</code></pre>
+<pre><code>chmod 600 ~/.ssh/authorized_keys</code></pre>
+<h2>Step 3: test in a NEW terminal</h2>
+<p>Open a brand new terminal on your local machine, independent of the first one. Run the following command:</p>
+<pre><code>ssh max@192.168.1.50</code></pre>
+<p>The connection must establish directly without asking you for the remote user account's password. The system may only ask you for your key's passphrase if you defined one when creating it. Leave the first session open for safety as long as the test is not validated.</p>
+<h2>If the server still asks for the password</h2>
+<p>If authentication fails and the password is still requested, start a connection in verbose mode to analyze the client behavior:</p>
+<pre><code>ssh -v max@192.168.1.50</code></pre>
+<p>This command displays the list of tried keys and the reasons for rejection. Check the access rights on the server: the <code>~/.ssh</code> directory must be readable, writable, and executable for the owner only, and the <code>authorized_keys</code> file strictly readable and writable for the owner. Also ensure that your home directory is not unexpectedly modifiable by other users. On the server, check the recent logs of the SSH service to identify the exact origin of the refusal:</p>
+<pre><code>sudo journalctl -u ssh --since &#x27;10 minutes ago&#x27;</code></pre>
+<p>To simplify your future accesses and assign a short name to your mini-server, you can use <a href="../../tools/ssh-config/" rel="noopener">the ~/.ssh/config generator</a>.</p>
+<h2>Step 4: disable the password</h2>
+<p>On Debian 12 and recent Ubuntu, you can add a small file rather than modify sshd_config:</p>
+<pre><code>sudo nano /etc/ssh/sshd_config.d/10-key-only.conf</code></pre>
+<p>This file must contain the line:</p>
+<pre><code>PasswordAuthentication no</code></pre>
+<p>The SSH daemon keeps the first value found. Hence the 10- prefix to run before any potential files with a larger name, for example a 50-cloud-init.conf that would allow the password.</p>
+<p>Then check the syntax with the command:</p>
+<pre><code>sudo sshd -t</code></pre>
+<p>If the terminal displays no output, the syntax is correct. Reload the service to apply the changes:</p>
+<pre><code>sudo systemctl reload ssh</code></pre>
+<p>Test the connection from a new terminal BEFORE closing the active session. To prove that the password is now refused, force the password method with this command:</p>
+<pre><code>ssh -o PreferredAuthentications=password max@192.168.1.50</code></pre>
+<p>The attempt must fail immediately with the message Permission denied.</p>
+<h2>To go further</h2>
+<ul><li>PermitRootLogin no to forbid direct root connections via SSH.</li><li><a href="../../tools/fail2ban/" rel="noopener">fail2ban</a> against repeated attempts and brute force attacks.</li><li><a href="../../tools/ufw/" rel="noopener">UFW</a> to limit open ports on the mini-server.</li></ul>
+<h2>Frequently asked questions</h2>
+<p><strong>I lost my key, what should I do?</strong> Use the physical rescue access or your host's console, add a new public key in the authorized_keys file, then remove the old compromised line.</p>
+<p><strong>Is one key per computer required?</strong> Yes, create a key pair per client machine. This allows revoking the access of a single computer in case of loss or theft, without impacting the other accesses.</p>
+</article>
+<aside class="produit-lie parcours"><h2>Want to go further?</h2><p>This guide stays free. Our one product in English is not about SSH: it is for people who also self-host with Docker. It gives you 15 services (Vaultwarden, Nextcloud, Jellyfin, Uptime Kuma...) with pinned image versions and ports closed to the network by default, plus a 36-page PDF on HTTPS, backups and restoring your data.</p><p><a class="bouton" href="https://hermesjourney682.gumroad.com/l/bfjseu" rel="noopener">See what's inside the Docker Compose pack (€9)</a></p><p class="note">The pack is in English (PDF and files). Our other products are in French, so they are not listed here. Written with help from an AI and reviewed; it funds this site.</p></aside>
+<nav class="voisins" aria-label="Related tools"><h2>Related tools</h2><ul><li><a href="../../../en/tools/ssh-config/">SSH config file generator (~/.ssh/config)</a></li><li><a href="../../../en/tools/fail2ban/">fail2ban config generator (jail.local)</a></li><li><a href="../../../en/tools/ufw/">UFW firewall rules generator</a></li></ul></nav>
+</main>
+<footer>Linux &amp; DevOps Hub: free tools for small Linux servers. Written with help from an AI and reviewed (see <a href="../../../en/about/">About</a>).</footer>
+</body>
+</html>

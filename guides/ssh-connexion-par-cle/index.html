@@ -6,6 +6,10 @@
 <title>Connexion SSH par clé : créer, copier, désactiver le mot de passe | Linux &amp; DevOps Hub</title>
 <meta name="description" content="Créer une clé ed25519, la copier avec ssh-copy-id, tester, puis désactiver le mot de passe dans sshd_config sans perdre l&#x27;accès : la marche à suivre.">
 <link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/guides/ssh-connexion-par-cle/">
+<link rel="alternate" hreflang="fr" href="https://machine-hub-hermes.github.io/devops-hub/guides/ssh-connexion-par-cle/">
+<link rel="alternate" hreflang="en" href="https://machine-hub-hermes.github.io/devops-hub/en/guides/ssh-key-login/">
+<link rel="alternate" hreflang="x-default" href="https://machine-hub-hermes.github.io/devops-hub/guides/ssh-connexion-par-cle/">
+<meta property="og:locale:alternate" content="en_US">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Se connecter en SSH par clé et désactiver le mot de passe, sans se verrouiller dehors","description":"Créer une clé ed25519, la copier avec ssh-copy-id, tester, puis désactiver le mot de passe dans sshd_config sans perdre l'accès : la marche à suivre.","url":"https://machine-hub-hermes.github.io/devops-hub/guides/ssh-connexion-par-cle/","mainEntityOfPage":"https://machine-hub-hermes.github.io/devops-hub/guides/ssh-connexion-par-cle/","inLanguage":"fr","datePublished":"2027-01-01","dateModified":"2027-01-01","author":{"@type":"Organization","name":"Linux & DevOps Hub","url":"https://machine-hub-hermes.github.io/devops-hub/"},"publisher":{"@type":"Organization","name":"Linux & DevOps Hub","url":"https://machine-hub-hermes.github.io/devops-hub/"}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Accueil","item":"https://machine-hub-hermes.github.io/devops-hub/"},{"@type":"ListItem","position":2,"name":"Se connecter en SSH par clé et désactiver le mot de passe, sans se verrouiller dehors","item":"https://machine-hub-hermes.github.io/devops-hub/guides/ssh-connexion-par-cle/"}]}</script>
 <link rel="stylesheet" href="../../assets/style.css">
@@ -16,7 +20,7 @@
 <meta property="og:locale" content="fr_FR">
 </head>
 <body>
-<header class="site"><div><a class="nom" href="../../">Linux &amp; DevOps Hub</a><nav><a href="../../#outils">Outils</a> <a href="../../outils/audit/">Audit gratuit</a> <a href="../../annuaire/">Annuaire</a> <a href="../../a-propos/">À propos</a> <a class="langue" href="../../en/" hreflang="en" lang="en">English</a></nav></div></header>
+<header class="site"><div><a class="nom" href="../../">Linux &amp; DevOps Hub</a><nav><a href="../../#outils">Outils</a> <a href="../../outils/audit/">Audit gratuit</a> <a href="../../annuaire/">Annuaire</a> <a href="../../a-propos/">À propos</a> <a class="langue" href="../../en/guides/ssh-key-login/" hreflang="en" lang="en">English</a></nav></div></header>
 <main>
 <h1>Se connecter en SSH par clé et désactiver le mot de passe, sans se verrouiller dehors</h1>
 <p class="reponse">Créez une clé avec <code>ssh-keygen -t ed25519</code>, copiez-la sur le serveur avec <code>ssh-copy-id utilisateur@serveur</code>, puis vérifiez dans une nouvelle fenêtre que la connexion par clé fonctionne. Seulement alors, mettez <code>PasswordAuthentication no</code> dans la configuration de sshd, testez avec <code>sudo sshd -t</code> et redémarrez SSH en gardant la première session ouverte. Dans cet ordre, une erreur ne vous enferme pas dehors.</p>

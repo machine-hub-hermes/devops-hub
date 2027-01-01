@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test Your restic Backup: check and a Trial Restore | Linux &amp; DevOps Hub</title>
+<meta name="description" content="A backup you never restored is not a backup. restic check, check --read-data-subset and a trial restore with --target: the routine to follow.">
+<link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/en/guides/test-restic-backup/">
+<link rel="alternate" hreflang="fr" href="https://machine-hub-hermes.github.io/devops-hub/guides/tester-sauvegarde-restic/">
+<link rel="alternate" hreflang="en" href="https://machine-hub-hermes.github.io/devops-hub/en/guides/test-restic-backup/">
+<link rel="alternate" hreflang="x-default" href="https://machine-hub-hermes.github.io/devops-hub/guides/tester-sauvegarde-restic/">
+<meta property="og:locale:alternate" content="fr_FR">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Testing your restic backup: verify the repository and restore a file","description":"A backup you never restored is not a backup. restic check, check --read-data-subset and a trial restore with --target: the routine to follow.","url":"https://machine-hub-hermes.github.io/devops-hub/en/guides/test-restic-backup/","mainEntityOfPage":"https://machine-hub-hermes.github.io/devops-hub/en/guides/test-restic-backup/","inLanguage":"en","datePublished":"2027-01-01","dateModified":"2027-01-01","author":{"@type":"Organization","name":"Linux & DevOps Hub","url":"https://machine-hub-hermes.github.io/devops-hub/en/"},"publisher":{"@type":"Organization","name":"Linux & DevOps Hub","url":"https://machine-hub-hermes.github.io/devops-hub/en/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://machine-hub-hermes.github.io/devops-hub/en/"},{"@type":"ListItem","position":2,"name":"Testing your restic backup: verify the repository and restore a file","item":"https://machine-hub-hermes.github.io/devops-hub/en/guides/test-restic-backup/"}]}</script>
+<link rel="stylesheet" href="../../../assets/style.css">
+<meta property="og:title" content="Test Your restic Backup: check and a Trial Restore | Linux &amp; DevOps Hub">
+<meta property="og:description" content="A backup you never restored is not a backup. restic check, check --read-data-subset and a trial restore with --target: the routine to follow.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://machine-hub-hermes.github.io/devops-hub/en/guides/test-restic-backup/">
+<meta property="og:locale" content="en_US">
+</head>
+<body>
+<header class="site"><div><a class="nom" href="../../../en/">Linux &amp; DevOps Hub</a><nav><a href="../../../en/#tools">Tools</a> <a href="../../../en/tools/audit/">Free audit</a> <a href="../../../en/about/">About</a> <a class="langue" href="../../../guides/tester-sauvegarde-restic/" hreflang="fr" lang="fr">Français</a></nav></div></header>
+<main>
+<h1>Testing your restic backup: verify the repository and restore a file</h1>
+<p class="reponse">A backup is only worth something if it restores. Run <code>restic check</code> to verify the repository structure, <code>restic check --read-data-subset=5%</code> to re-read part of the data, then restore a folder elsewhere with <code>restic restore latest --target /tmp/test</code> and compare it with the original (<code>diff -r</code>). Repeat this every month, for example with a systemd timer.</p>
+<p class="maj">Updated <time class="modifie" datetime="2027-01-01">January 1, 2027</time></p>
+<article class="texte">
+<p>A backup that runs without errors in your cron scripts is no proof at all that you will be able to restore your data in the event of a disaster. The lack of a disaster recovery plan is usually discovered on the day of a hardware failure or a ransomware attack. The test routine below takes only ten minutes to execute on your Debian or Ubuntu mini-server.</p>
+<h2>What restic check verifies</h2>
+<p>The simple <code>restic check</code> command only verifies the structure and overall consistency of your repository, meaning the integrity of the indexes and the presence of data files. However, it does not re-read the actual content of each file.</p>
+<p>The complete <code>restic check --read-data</code> command re-reads all stored data. This operation is very long on a large volume, and on a remote repository, it downloads all the archives, which can saturate your bandwidth.</p>
+<p>The best daily compromise is to use the <code>restic check --read-data-subset=10%</code> command which only re-reads a tenth of the data chosen randomly. You can also write <code>restic check --read-data-subset=1/5</code> to re-read exactly one fifth of the files, changing the slice at each maintenance session to gradually cover the entire volume.</p>
+<p>These command examples assume that the essential environment variables <code>RESTIC_REPOSITORY</code> and <code>RESTIC_PASSWORD_FILE</code> are already exported in your current terminal. To configure your scripts properly, check out the site's <a href="../../tools/restic/" rel="noopener">restic generator</a> which simplifies the drafting of systemd service files.</p>
+<h2>Listing backups</h2>
+<p>The following command displays all available backups in the repository, with their unique identifier and date:</p>
+<pre><code>restic snapshots</code></pre>
+<p>To inspect the exact contents of the very last backup performed, use the following command:</p>
+<pre><code>restic ls latest</code></pre>
+<p>If the output is too long, add a filter to see only the first twenty lines:</p>
+<pre><code>restic ls latest | head -n 20</code></pre>
+<h2>Restoring a folder to a test directory</h2>
+<p>Before any manipulation on the production system, create a temporary directory to receive the restored data:</p>
+<pre><code>mkdir /tmp/essai-restauration</code></pre>
+<p>Then start the restoration of the latest backup by targeting a specific folder:</p>
+<pre><code>restic restore latest --target /tmp/essai-restauration --include /home/max/documents</code></pre>
+<p>The <code>--target</code> option specifies the directory where extracted files will be written. The <code>--include</code> option restricts the operation to the indicated path. Never use <code>--target /</code> or the original folder, under penalty of overwriting your current production files.</p>
+<p>Restic recreates the entire original directory tree under the target folder. To check data integrity, compare the source folder and the restored folder with the comparison tool:</p>
+<pre><code>diff -r /home/max/documents /tmp/essai-restauration/home/max/documents</code></pre>
+<p>A total absence of output means that the files are strictly identical. Then clean up the test directory with the command:</p>
+<pre><code>rm -r /tmp/essai-restauration</code></pre>
+<p>Concretely open one of the restored files, whether it is a text document or a database, to definitively validate its readability.</p>
+<h2>Automating the check</h2>
+<p>A light check every week helps to quickly detect any silent corruption. Add this line to your crontab:</p>
+<pre><code>0 4 * * 0 /usr/local/bin/restic-check.sh &gt;&gt; /var/log/restic-check.log 2&gt;&amp;1</code></pre>
+<p>The <code>/usr/local/bin/restic-check.sh</code> script must itself define the essential variables before starting the partial verification:</p>
+<pre><code>#!/bin/bash
+export RESTIC_REPOSITORY=&quot;/mnt/sauvegardes&quot;
+export RESTIC_PASSWORD_FILE=&quot;/etc/restic/motdepasse.txt&quot;
+restic check --read-data-subset=5%</code></pre>
+<p>The cron service starts with an almost empty environment, which forces explicit declaration of variables in the script. If the task does not run, consult the guide on <a href="../../../guides/cron-ne-se-lance-pas/" rel="noopener">cron troubleshooting</a>. Note that <a href="../../tools/systemd/" rel="noopener">systemd timers</a> offer a modern alternative to schedule these operations.</p>
+<h2>A full restoration once per quarter</h2>
+<p>Simulate total server loss by restoring your data to a test directory, exactly as described in the previous section. Then manually open important files, such as your exported databases or configuration documents, to validate their actual integrity.</p>
+<h2>Frequently asked questions</h2>
+<p><strong>What to do if restic check reports an error?</strong> Do not delete any backup and above all do not run the forget or prune commands. Restart the check to confirm, note the exact message and consult the official restic documentation.</p>
+<p><strong>Is a single copy enough?</strong> No. The 3-2-1 rule recommends keeping at least three copies of your data on two different media, including one copy stored off-site.</p>
+<p><strong>What happens if I lose the repository password?</strong> The data is definitively unrecoverable. Imperatively keep this password in a secure manager, located outside the mini-server.</p>
+</article>
+<aside class="produit-lie parcours"><h2>Want to go further?</h2><p>This guide stays free. Our one product in English is not about restic: it is for people who also self-host with Docker. It gives you 15 services (Vaultwarden, Nextcloud, Jellyfin, Uptime Kuma...) with pinned image versions and ports closed to the network by default, plus a 36-page PDF on HTTPS, backups and restoring your data.</p><p><a class="bouton" href="https://hermesjourney682.gumroad.com/l/bfjseu" rel="noopener">See what's inside the Docker Compose pack (€9)</a></p><p class="note">The pack is in English (PDF and files). Our other products are in French, so they are not listed here. Written with help from an AI and reviewed; it funds this site.</p></aside>
+<nav class="voisins" aria-label="Related tools"><h2>Related tools</h2><ul><li><a href="../../../en/tools/restic/">restic automatic backup generator</a></li><li><a href="../../../en/tools/cron/">Cron expression explainer and generator</a></li><li><a href="../../../en/tools/systemd/">systemd service and timer generator</a></li></ul></nav>
+</main>
+<footer>Linux &amp; DevOps Hub: free tools for small Linux servers. Written with help from an AI and reviewed (see <a href="../../../en/about/">About</a>).</footer>
+</body>
+</html>
