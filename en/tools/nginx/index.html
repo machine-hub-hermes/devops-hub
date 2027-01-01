@@ -10,7 +10,7 @@
 <link rel="alternate" hreflang="en" href="https://machine-hub-hermes.github.io/devops-hub/en/tools/nginx/">
 <link rel="alternate" hreflang="x-default" href="https://machine-hub-hermes.github.io/devops-hub/outils/nginx/">
 <meta property="og:locale:alternate" content="fr_FR">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Nginx reverse proxy config generator","description":"Enter your domain and your app's port: the tool writes the Nginx server block, the commands to enable it and the certbot commands for HTTPS, with WebSocket and upload-size options. Free, runs in your browser.","url":"https://machine-hub-hermes.github.io/devops-hub/en/tools/nginx/","inLanguage":"en","applicationCategory":"DeveloperApplication","operatingSystem":"Any (web browser)","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Nginx reverse proxy config generator","description":"Enter your domain and your app's port: the tool writes the Nginx server block, the commands to enable it and the certbot commands for HTTPS, with WebSocket and upload-size options. Free, runs in your browser.","url":"https://machine-hub-hermes.github.io/devops-hub/en/tools/nginx/","inLanguage":"en","dateModified":"2026-12-29","applicationCategory":"DeveloperApplication","operatingSystem":"Any (web browser)","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://machine-hub-hermes.github.io/devops-hub/en/"},{"@type":"ListItem","position":2,"name":"Nginx reverse proxy config generator","item":"https://machine-hub-hermes.github.io/devops-hub/en/tools/nginx/"}]}</script>
 <link rel="stylesheet" href="../../../assets/style.css">
 <meta property="og:title" content="Nginx reverse proxy config generator | Linux &amp; DevOps Hub">
@@ -24,6 +24,8 @@
 <main>
 <h1>Nginx reverse proxy config generator</h1>
 <p class="chapo">Enter your domain and your app&#x27;s port: the tool writes the Nginx server block, the commands to enable it and the certbot commands for HTTPS, with WebSocket and upload-size options. Free, runs in your browser.</p>
+<p class="reponse">An Nginx reverse proxy receives every request on ports 80 and 443 and passes it to the right local app (for example <code>http://127.0.0.1:8080</code>) based on the domain name requested. The <code>server</code> block goes in <code>/etc/nginx/sites-available/</code>, is enabled with a link in <code>sites-enabled</code> and is checked with <code>sudo nginx -t</code> before a reload. Certbot then adds the HTTPS certificate with <code>sudo certbot --nginx -d example.com</code>.</p>
+<p class="maj">Updated <time class="modifie" datetime="2026-12-29">December 29, 2026</time></p>
 <section class="outil" aria-label="Tool"><div id="outil" data-slug="nginx"><noscript>This tool needs JavaScript to run in your browser.</noscript></div></section>
 <script src="../../../assets/nginx.js" defer></script>
 <article class="texte">

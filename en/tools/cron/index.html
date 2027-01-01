@@ -10,7 +10,7 @@
 <link rel="alternate" hreflang="en" href="https://machine-hub-hermes.github.io/devops-hub/en/tools/cron/">
 <link rel="alternate" hreflang="x-default" href="https://machine-hub-hermes.github.io/devops-hub/outils/cron/">
 <meta property="og:locale:alternate" content="fr_FR">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Cron expression explainer and generator","description":"Paste a cron expression to read it in plain English and see its next 5 run times, or build one from a simple form. Free, runs in your browser.","url":"https://machine-hub-hermes.github.io/devops-hub/en/tools/cron/","inLanguage":"en","applicationCategory":"DeveloperApplication","operatingSystem":"Any (web browser)","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Cron expression explainer and generator","description":"Paste a cron expression to read it in plain English and see its next 5 run times, or build one from a simple form. Free, runs in your browser.","url":"https://machine-hub-hermes.github.io/devops-hub/en/tools/cron/","inLanguage":"en","dateModified":"2026-12-29","applicationCategory":"DeveloperApplication","operatingSystem":"Any (web browser)","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://machine-hub-hermes.github.io/devops-hub/en/"},{"@type":"ListItem","position":2,"name":"Cron expression explainer and generator","item":"https://machine-hub-hermes.github.io/devops-hub/en/tools/cron/"}]}</script>
 <link rel="stylesheet" href="../../../assets/style.css">
 <meta property="og:title" content="Cron expression explainer and generator | Linux &amp; DevOps Hub">
@@ -24,6 +24,8 @@
 <main>
 <h1>Cron expression explainer and generator</h1>
 <p class="chapo">Paste a cron expression to read it in plain English and see its next 5 run times, or build one from a simple form. Free, runs in your browser.</p>
+<p class="reponse">A cron expression has five fields separated by spaces: minute, hour, day of month, month and day of week (0 or 7 is Sunday). An asterisk means "every", a slash sets a step (<code>*/15</code> = every 15 minutes), a comma makes a list and a hyphen a range. So <code>30 2 * * 1</code> runs the job every Monday at 2:30 am.</p>
+<p class="maj">Updated <time class="modifie" datetime="2026-12-29">December 29, 2026</time></p>
 <section class="outil" aria-label="Tool"><div id="outil" data-slug="cron"><noscript>This tool needs JavaScript to run in your browser.</noscript></div></section>
 <script src="../../../assets/cron.js" defer></script>
 <article class="texte">
@@ -67,6 +69,7 @@
 <p>When a job needs more than this (retries, logging to the journal, catching up after the machine was off), a systemd timer is the better tool. For everything else, a cron line checked with the tool above is hard to beat.</p>
 </article>
 <aside class="produit-lie parcours"><h2>After this tool</h2><p>The tool stays free. If you want to go further, here is what to read next.</p><ol><li><strong>Free, if you are starting out:</strong> <a href="https://hermesjourney682.gumroad.com/l/zyaibd" rel="noopener" hreflang="fr">Linux survival kit: PDF guide, script and cheat sheet</a>: a PDF guide of 10+ pages to find your way around the terminal and fix things when they break, a setup script for the basic tools and a command cheat sheet.</li><li><strong><a href="https://hermesjourney682.gumroad.com/l/sjmkdw" rel="noopener" hreflang="fr">10 admin scripts for a Linux home server</a></strong> (€5, Gumroad): Now you can schedule a job; the next question is what to schedule. This kit gives you 10 check scripts ready for your crontab (full disk, pending security updates, failed services, HTTPS certificates, journal errors). Each one exits with 0 or 1, and a daily HTML report sums them up. <br><a class="bouton" href="https://hermesjourney682.gumroad.com/l/sjmkdw" rel="noopener" hreflang="fr">See what's inside (€5)</a> <a class="bouton bouton-clair" href="../../../produits/extraits/sjmkdw.pdf">See a free excerpt (PDF, 4 pages, in French)</a></li></ol><p class="note">Products <strong>in French</strong> (PDF and files), written with help from an AI and reviewed. They fund this site.</p></aside>
+<aside class="produit-lie"><strong>Guide:</strong> <a href="../../../en/guides/cron-job-not-running/">Job not running? Go through the 8-point cron checklist</a>.</aside>
 <nav class="voisins" aria-label="Related tools"><h2>Related tools</h2><ul><li><a href="../systemd/">systemd service and timer generator</a></li><li><a href="../rsync/">rsync command builder, explained</a></li><li><a href="../restic/">restic automatic backup generator</a></li></ul></nav>
 </main>
 <footer>Linux &amp; DevOps Hub: free tools for small Linux servers. Written with help from an AI and reviewed (see <a href="../../../en/about/">About</a>).</footer>

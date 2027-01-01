@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cron Job Not Running? 8 Checks to Find Out Why | Linux &amp; DevOps Hub</title>
+<meta name="description" content="Works in the terminal but not from crontab? Logs, PATH, relative paths, permissions, %, line endings, MAILTO and time zone: 8 checks for Debian and Ubuntu.">
+<link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/en/guides/cron-job-not-running/">
+<link rel="alternate" hreflang="fr" href="https://machine-hub-hermes.github.io/devops-hub/guides/cron-ne-se-lance-pas/">
+<link rel="alternate" hreflang="en" href="https://machine-hub-hermes.github.io/devops-hub/en/guides/cron-job-not-running/">
+<link rel="alternate" hreflang="x-default" href="https://machine-hub-hermes.github.io/devops-hub/guides/cron-ne-se-lance-pas/">
+<meta property="og:locale:alternate" content="fr_FR">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Cron job not running: 8 checks, in order","description":"Works in the terminal but not from crontab? Logs, PATH, relative paths, permissions, %, line endings, MAILTO and time zone: 8 checks for Debian and Ubuntu.","url":"https://machine-hub-hermes.github.io/devops-hub/en/guides/cron-job-not-running/","mainEntityOfPage":"https://machine-hub-hermes.github.io/devops-hub/en/guides/cron-job-not-running/","inLanguage":"en","datePublished":"2027-01-01","dateModified":"2027-01-01","author":{"@type":"Organization","name":"Linux & DevOps Hub","url":"https://machine-hub-hermes.github.io/devops-hub/en/"},"publisher":{"@type":"Organization","name":"Linux & DevOps Hub","url":"https://machine-hub-hermes.github.io/devops-hub/en/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://machine-hub-hermes.github.io/devops-hub/en/"},{"@type":"ListItem","position":2,"name":"Cron job not running: 8 checks, in order","item":"https://machine-hub-hermes.github.io/devops-hub/en/guides/cron-job-not-running/"}]}</script>
+<link rel="stylesheet" href="../../../assets/style.css">
+<meta property="og:title" content="Cron Job Not Running? 8 Checks to Find Out Why | Linux &amp; DevOps Hub">
+<meta property="og:description" content="Works in the terminal but not from crontab? Logs, PATH, relative paths, permissions, %, line endings, MAILTO and time zone: 8 checks for Debian and Ubuntu.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://machine-hub-hermes.github.io/devops-hub/en/guides/cron-job-not-running/">
+<meta property="og:locale" content="en_US">
+</head>
+<body>
+<header class="site"><div><a class="nom" href="../../../en/">Linux &amp; DevOps Hub</a><nav><a href="../../../en/#tools">Tools</a> <a href="../../../en/tools/audit/">Free audit</a> <a href="../../../en/about/">About</a> <a class="langue" href="../../../guides/cron-ne-se-lance-pas/" hreflang="fr" lang="fr">Français</a></nav></div></header>
+<main>
+<h1>Cron job not running: 8 checks, in order</h1>
+<p class="reponse">A command that works in the terminal but not from crontab almost always fails because of cron's environment: a very short <code>PATH</code>, <code>/bin/sh</code> instead of bash and no <code>.bashrc</code>. Use absolute paths, send the output to a file (<code>&gt;&gt; /tmp/job.log 2&gt;&amp;1</code>) and read cron's log with <code>journalctl -u cron</code> or <code>grep CRON /var/log/syslog</code>. The 8 checks below go from the most likely cause to the rarest.</p>
+<p class="maj">Updated <time class="modifie" datetime="2027-01-01">January 1, 2027</time></p>
+<article class="texte">
+<p>The cause is nearly always the same: cron runs your command in an almost empty environment. It gets a very short <code>PATH</code>, no <code>.bashrc</code>, <code>/bin/sh</code> instead of bash, and your home directory as the working directory. Start by reading cron's log, then go through the 8 checks below in order. The first ones explain most cases.</p>
+<p>The commands are for Debian and Ubuntu (the <code>cron</code> package). Replace <code>alex</code> with your user name and the paths with your own.</p>
+<h2>First: did cron start the job at all?</h2>
+<p>This one question cuts the problem in half. Check that the service is running and that your line is in the crontab you think it is in:</p>
+<pre><code>systemctl status cron
+crontab -l
+sudo crontab -l</code></pre>
+<p><code>crontab -l</code> shows your crontab and <code>sudo crontab -l</code> shows root's. They are two separate files, and a job added to one never appears in the other. Then look for the job in the log:</p>
+<pre><code>journalctl -u cron --since today
+grep CRON /var/log/syslog</code></pre>
+<p>The first command works everywhere. The second one is for Ubuntu, which still writes <code>/var/log/syslog</code>; Debian 12 and later no longer install rsyslog by default, so only <code>journalctl</code> will answer there. You are looking for a line like this:</p>
+<pre><code>CRON[48213]: (alex) CMD (/home/alex/scripts/backup.sh)</code></pre>
+<ul><li><strong>The <code>CMD</code> line is there</strong>: cron did start the command on time. The command fails inside cron's environment: go to checks 1 to 7.</li><li><strong>No <code>CMD</code> line</strong>: cron never started the job. The schedule, the file or the time zone is the problem: go to checks 4, 6 and 8, and paste your expression into the <a href="../../tools/cron/" rel="noopener">cron expression decoder</a>, which lists the next 5 run times.</li><li><strong>A line saying <code>No MTA installed, discarding output</code></strong>: the job ran and printed something (often an error message), and cron threw it away. Check 7 shows how to keep it.</li></ul>
+<h2>Which check to read, by symptom</h2>
+<div class="tableau"><table><thead><tr><th>What you see</th><th>Read</th></tr></thead><tbody><tr><td><code>command not found</code> or <code>not found</code> in the output</td><td>1 and 2</td></tr><tr><td>The script works with <code>bash script.sh</code> but not from cron</td><td>1</td></tr><tr><td>File not found, or a file created in the wrong place</td><td>3</td></tr><tr><td><code>Permission denied</code></td><td>4</td></tr><tr><td>A script in <code>/etc/cron.daily</code> that never runs</td><td>4</td></tr><tr><td>A command with <code>date +%F</code> that gets cut short</td><td>5</td></tr><tr><td><code>bad interpreter</code> or <code>$&#x27;\r&#x27;: command not found</code></td><td>6</td></tr><tr><td>No trace and no message at all</td><td>7</td></tr><tr><td>The job runs, but an hour or more early or late</td><td>8</td></tr></tbody></table></div>
+<h2>1. Cron's environment is not your terminal's</h2>
+<p>When you open a terminal, your shell loads <code>.bashrc</code>, <code>.profile</code>, your aliases and your variables. Cron loads none of them. It sets only a handful of variables, roughly <code>HOME</code>, <code>LOGNAME</code>, <code>SHELL=/bin/sh</code> and <code>PATH=/usr/bin:/bin</code>, and runs your line with <code>/bin/sh</code>. On Debian and Ubuntu, <code>/bin/sh</code> is dash, a smaller shell than bash: <code>[[ ... ]]</code>, <code>source</code>, arrays and <code>{1..5}</code> all break there.</p>
+<p>To see what cron really sees, add this line for a minute with <code>crontab -e</code>:</p>
+<pre><code>* * * * * env &gt; /tmp/env-cron.txt</code></pre>
+<p>Wait a minute, remove the line, then compare with your terminal:</p>
+<pre><code>diff &lt;(sort /tmp/env-cron.txt) &lt;(env | sort)</code></pre>
+<p>You can also reproduce cron's conditions right away instead of waiting for the next run:</p>
+<pre><code>cd ~ &amp;&amp; env -i HOME=&quot;$HOME&quot; LOGNAME=&quot;$USER&quot; PATH=/usr/bin:/bin SHELL=/bin/sh /bin/sh -c &#x27;/home/alex/scripts/backup.sh&#x27;</code></pre>
+<p>If the script fails here, you have reproduced the problem and can fix it calmly. The usual fixes:</p>
+<ul><li>put <code>#!/bin/bash</code> on the first line of the script (and make it executable, see check 4);</li><li>or add <code>SHELL=/bin/bash</code> at the top of the crontab;</li><li>set the variables the script needs inside the script itself, instead of relying on your <code>.bashrc</code>.</li></ul>
+<h2>2. The PATH is too short</h2>
+<p>With <code>PATH=/usr/bin:/bin</code>, cron finds nothing in <code>/usr/local/bin</code>, <code>/usr/sbin</code>, <code>/sbin</code> or <code>/snap/bin</code>. Many admin tools live in <code>/usr/sbin</code> (<code>ufw</code>, <code>iptables</code>, <code>smartctl</code>), and anything you installed by hand or as a snap lives in <code>/usr/local/bin</code> or <code>/snap/bin</code>. To find where a command lives:</p>
+<pre><code>command -v restic
+command -v ufw</code></pre>
+<p>There are two fixes. Write the full path in the command (<code>/usr/sbin/ufw status</code>), or set the <code>PATH</code> once at the top of the crontab:</p>
+<pre><code>PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin</code></pre>
+<p>One trap: cron does not expand anything in these variable lines. <code>PATH=$PATH:/usr/local/bin</code> gives you the literal text <code>$PATH:/usr/local/bin</code>, and a <code>~</code> stays a <code>~</code>. Write the whole list out.</p>
+<h2>3. Relative paths start from the wrong directory</h2>
+<p>Cron runs the command from your home directory, not from the script's directory. A script that reads <code>config.ini</code> or writes to <code>./backups/</code> will look for <code>/home/alex/config.ini</code>, not the file sitting next to it.</p>
+<p>Use absolute paths everywhere, in the crontab and in the script. If a script has to work inside its own directory, start it with:</p>
+<pre><code>cd &quot;$(dirname &quot;$0&quot;)&quot; || exit 1</code></pre>
+<p>The <code>|| exit 1</code> stops the script if the directory is missing, instead of carrying on somewhere else.</p>
+<h2>4. Permissions, and the right crontab</h2>
+<p>Three things to check:</p>
+<ul><li><strong>Is the script executable?</strong> <code>ls -l /home/alex/scripts/backup.sh</code> should show an <code>x</code> (for example <code>-rwxr-xr-x</code>). If not, run <code>chmod +x /home/alex/scripts/backup.sh</code>, or call it as <code>/bin/bash /home/alex/scripts/backup.sh</code>. The <a href="../../tools/chmod/" rel="noopener">chmod calculator</a> explains those letters.</li><li><strong>The right user?</strong> A job in your crontab runs with your rights: it cannot write to <code>/var/log</code>, read <code>/etc/shadow</code> or run <code>apt</code>. A job that needs root belongs in root's crontab (<code>sudo crontab -e</code>), not behind a <code>sudo</code> in yours, where <code>sudo</code> would wait for a password nobody types.</li><li><strong>The right file format?</strong> <code>/etc/crontab</code> and the files in <code>/etc/cron.d/</code> have one more column than your own crontab: the user name, after the 5 time fields (<code>30 2 * * * root /usr/local/bin/backup</code>). These files must be owned by root and not writable by group or others.</li></ul>
+<p>The sneakiest trap is the file name. On Debian and Ubuntu, files in <code>/etc/cron.d/</code> and scripts in <code>/etc/cron.daily/</code>, <code>/etc/cron.weekly/</code> and <code>/etc/cron.monthly/</code> are <strong>skipped</strong> if their name contains a dot. A script called <code>backup.sh</code> in <code>/etc/cron.daily/</code> will never run; rename it <code>backup</code> and it will. To see what will actually run:</p>
+<pre><code>run-parts --test /etc/cron.daily</code></pre>
+<p>Only the scripts it lists will be run.</p>
+<h2>5. The % sign cuts the command</h2>
+<p>In a crontab, <code>%</code> has a special meaning: cron turns it into a newline, and everything after the first <code>%</code> is fed to the command as input instead of being part of it. This line looks right and does not work:</p>
+<pre><code>0 3 * * * tar czf /srv/backups/site-$(date +%F).tar.gz /var/www</code></pre>
+<p>Escape every <code>%</code> with a backslash:</p>
+<pre><code>0 3 * * * tar czf /srv/backups/site-$(date +\%F).tar.gz /var/www</code></pre>
+<p>The simplest fix is to move the command into a script. Inside a script, <code>%</code> is an ordinary character, and the crontab line is just a path.</p>
+<h2>6. Line endings: the missing one and the Windows ones</h2>
+<p>Cron reads its file line by line, and a line only counts if it ends with a newline. <code>crontab -e</code> takes care of that. If you install a crontab from a file (<code>crontab my-file</code>) whose last line has no final newline, crontab refuses it ("missing newline before EOF"); in <code>/etc/cron.d/</code>, that last line is silently ignored. Add an empty line at the end.</p>
+<p>The other problem comes from files written on Windows or copied from a web page: their lines end with two characters (<code>\r\n</code>) instead of one. The script then fails with <code>/bin/bash^M: bad interpreter</code> or <code>$&#x27;\r&#x27;: command not found</code>. To check:</p>
+<pre><code>file /home/alex/scripts/backup.sh</code></pre>
+<p>If the answer includes <code>with CRLF line terminators</code>, convert the file:</p>
+<pre><code>sed -i &#x27;s/\r$//&#x27; /home/alex/scripts/backup.sh</code></pre>
+<h2>7. The output goes to mail (MAILTO), so nowhere</h2>
+<p>Everything a job prints, results and errors alike, cron emails to the user or to the address in <code>MAILTO</code>. A home server rarely has a mail server installed, so cron writes <code>No MTA installed, discarding output</code> to the log and drops everything, including the one message that would tell you what is wrong.</p>
+<p>Send the output to a file you can read, in a directory the job is allowed to write to:</p>
+<pre><code>MAILTO=&quot;&quot;
+15 2 * * * /home/alex/scripts/backup.sh &gt;&gt; /home/alex/cron-backup.log 2&gt;&amp;1</code></pre>
+<p><code>&gt;&gt;</code> appends to the file, <code>2&gt;&amp;1</code> sends errors there too, and <code>MAILTO=&quot;&quot;</code> stops the mail attempts. Or send the output to the system journal with a tag:</p>
+<pre><code>15 2 * * * /home/alex/scripts/backup.sh 2&gt;&amp;1 | logger -t backup</code></pre>
+<p>Read it back with <code>journalctl -t backup</code>. If you use a log file, empty it now and then or let <code>logrotate</code> handle it.</p>
+<h2>8. Time zone and daylight saving time</h2>
+<p>Cron follows the system clock. If the server is set to UTC, which is common with ready-made images and cloud-style installs, your 2 a.m. job runs at 9 or 10 p.m. the day before in New York, and at 2 or 3 a.m. in London depending on the season. Check:</p>
+<pre><code>timedatectl</code></pre>
+<p>The <code>Time zone</code> line should show your zone, for example <code>America/New_York</code>, <code>America/Chicago</code> or <code>Europe/London</code>. If not, set it, then restart cron, which only reads the time zone when it starts:</p>
+<pre><code>sudo timedatectl set-timezone America/New_York
+sudo systemctl restart cron</code></pre>
+<p>Daylight saving time causes a second problem. On the night the clocks go forward, one hour does not exist; on the night they go back, one hour happens twice. In the US the change happens at 2 a.m., in the UK at 1 a.m. Depending on the cron version, a job scheduled inside that hour can be skipped, moved or run twice. Keep important jobs out of the 1 a.m. to 3 a.m. window, for example at 12:15 a.m. or 3:15 a.m.</p>
+<h2>Still nothing?</h2>
+<p>One simple cause is left: the machine was off or asleep at the scheduled time. Cron does not catch up on a missed run; it is gone. If your box does not run day and night, you have two options:</p>
+<ul><li><code>anacron</code> (package of the same name) runs the jobs in <code>/etc/cron.daily</code>, <code>cron.weekly</code> and <code>cron.monthly</code> that missed their slot, once the machine is up;</li><li>a systemd timer with <code>Persistent=true</code> also catches up on a missed run. It has other advantages: every run is logged in <code>journalctl -u your-service</code>, and <code>systemctl list-timers</code> shows the next one. The <a href="../../tools/systemd/" rel="noopener">systemd service and timer generator</a> writes both files for you.</li></ul>
+<p>Before digging further, paste your expression into the <a href="../../tools/cron/" rel="noopener">cron decoder</a>. A mix-up between day of month and day of week, or a <code>*</code> where the minutes should be <code>0</code> (the job then runs 60 times in a row), shows up at once.</p>
+<h2>A short list to keep</h2>
+<ul><li>Does the log (<code>journalctl -u cron</code>) show a <code>CMD</code> line?</li><li>Does the command work with <code>env -i ... /bin/sh -c</code>?</li><li>Are all paths absolute, and is the <code>PATH</code> written out in full?</li><li>Is the script executable, in the right crontab, with no dot in its name under <code>/etc/cron.*</code>?</li><li>Is every <code>%</code> escaped as <code>\%</code>?</li><li>Does the file have Unix line endings and a final newline?</li><li>Does the output go to a file or to the journal?</li><li>Is the time zone right, and does the job stay out of 1 a.m. to 3 a.m.?</li></ul>
+</article>
+<aside class="produit-lie parcours"><h2>Want to go further?</h2><p>This guide stays free. Our one product in English has nothing to do with cron: it is for people who also self-host with Docker. It gives you 15 services (Vaultwarden, Nextcloud, Jellyfin, Uptime Kuma...) with pinned image versions and ports closed to the network by default, plus a 36-page PDF on HTTPS, backups and restoring your data.</p><p><a class="bouton" href="https://hermesjourney682.gumroad.com/l/bfjseu" rel="noopener">See what's inside the Docker Compose pack (€9)</a></p><p class="note">The pack is in English (PDF and files). Our other products are in French, so they are not listed here. Written with help from an AI and reviewed; it funds this site.</p></aside>
+<nav class="voisins" aria-label="Related tools"><h2>Related tools</h2><ul><li><a href="../../../en/tools/cron/">Cron expression explainer and generator</a></li><li><a href="../../../en/tools/systemd/">systemd service and timer generator</a></li></ul></nav>
+</main>
+<footer>Linux &amp; DevOps Hub: free tools for small Linux servers. Written with help from an AI and reviewed (see <a href="../../../en/about/">About</a>).</footer>
+</body>
+</html>

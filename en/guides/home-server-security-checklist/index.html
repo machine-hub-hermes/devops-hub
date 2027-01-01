@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home Server Security Checklist: 8 Steps (Router, VPN, SSH) | Linux &amp; DevOps Hub</title>
+<meta name="description" content="Port forwarding, UPnP, CGNAT, a VPN instead of open ports, SSH keys, UFW and the Docker trap, automatic updates, 3-2-1 backups: the home server checklist.">
+<link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/en/guides/home-server-security-checklist/">
+<link rel="alternate" hreflang="fr" href="https://machine-hub-hermes.github.io/devops-hub/guides/securiser-serveur-maison/">
+<link rel="alternate" hreflang="en" href="https://machine-hub-hermes.github.io/devops-hub/en/guides/home-server-security-checklist/">
+<link rel="alternate" hreflang="x-default" href="https://machine-hub-hermes.github.io/devops-hub/guides/securiser-serveur-maison/">
+<meta property="og:locale:alternate" content="fr_FR">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Home server security checklist: 8 steps, in order","description":"Port forwarding, UPnP, CGNAT, a VPN instead of open ports, SSH keys, UFW and the Docker trap, automatic updates, 3-2-1 backups: the home server checklist.","url":"https://machine-hub-hermes.github.io/devops-hub/en/guides/home-server-security-checklist/","mainEntityOfPage":"https://machine-hub-hermes.github.io/devops-hub/en/guides/home-server-security-checklist/","inLanguage":"en","datePublished":"2027-01-01","dateModified":"2027-01-01","author":{"@type":"Organization","name":"Linux & DevOps Hub","url":"https://machine-hub-hermes.github.io/devops-hub/en/"},"publisher":{"@type":"Organization","name":"Linux & DevOps Hub","url":"https://machine-hub-hermes.github.io/devops-hub/en/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://machine-hub-hermes.github.io/devops-hub/en/"},{"@type":"ListItem","position":2,"name":"Home server security checklist: 8 steps, in order","item":"https://machine-hub-hermes.github.io/devops-hub/en/guides/home-server-security-checklist/"}]}</script>
+<link rel="stylesheet" href="../../../assets/style.css">
+<meta property="og:title" content="Home Server Security Checklist: 8 Steps (Router, VPN, SSH) | Linux &amp; DevOps Hub">
+<meta property="og:description" content="Port forwarding, UPnP, CGNAT, a VPN instead of open ports, SSH keys, UFW and the Docker trap, automatic updates, 3-2-1 backups: the home server checklist.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://machine-hub-hermes.github.io/devops-hub/en/guides/home-server-security-checklist/">
+<meta property="og:locale" content="en_US">
+</head>
+<body>
+<header class="site"><div><a class="nom" href="../../../en/">Linux &amp; DevOps Hub</a><nav><a href="../../../en/#tools">Tools</a> <a href="../../../en/tools/audit/">Free audit</a> <a href="../../../en/about/">About</a> <a class="langue" href="../../../guides/securiser-serveur-maison/" hreflang="fr" lang="fr">Français</a></nav></div></header>
+<main>
+<h1>Home server security checklist: 8 steps, in order</h1>
+<p class="reponse">On a server behind a home router, security starts with what the router lets in: no needless port forwarding, UPnP off, and a VPN such as WireGuard instead of one open port per service. Then comes the server itself: SSH keys without passwords, a UFW firewall (watch out for Docker ports, which bypass it), automatic security updates and tested 3-2-1 backups. The checklist below follows that order, from what matters most to what is easiest to forget.</p>
+<p class="maj">Updated <time class="modifie" datetime="2027-01-01">January 1, 2027</time></p>
+<article class="texte">
+<p>A server at home is not a rented server in a data center. It sits behind your router, and as long as you do not forward anything, it is usually not reachable from the Internet at all. So security starts with what the router lets in, and only then with the server itself. This checklist follows that order, from what matters most to what is easiest to forget.</p>
+<p>It is written for Debian and Ubuntu Server on a mini PC, an old laptop or a Raspberry Pi, behind an ordinary home router: the box your ISP gave you (Xfinity, Spectrum, AT&amp;T, BT, Sky, Virgin Media...) or one you bought. Router menus differ from model to model; the names used here are the most common ones.</p>
+<h2>The checklist at a glance</h2>
+<div class="tableau"><table><thead><tr><th>Step</th><th>What you want</th><th>Time</th></tr></thead><tbody><tr><td>1. Router</td><td>New admin password, no DMZ, no forgotten port forwards, IPv6 filtered</td><td>15 min</td></tr><tr><td>2. UPnP</td><td>Turned off on the router</td><td>2 min</td></tr><tr><td>3. Remote access</td><td>A VPN instead of open ports</td><td>30 min</td></tr><tr><td>4. SSH</td><td>Key login only, root refused</td><td>15 min</td></tr><tr><td>5. Firewall</td><td>UFW on, and Docker checked</td><td>20 min</td></tr><tr><td>6. Updates</td><td>Security fixes installed on their own</td><td>10 min</td></tr><tr><td>7. Backups</td><td>3 copies, 2 kinds of storage, 1 away from home</td><td>an evening</td></tr><tr><td>8. Monitoring</td><td>A message when a disk or a service fails</td><td>30 min</td></tr></tbody></table></div>
+<h2>1. The router: what really gets in</h2>
+<p>Over IPv4, your router shares one public address between every device in the house. A connection coming from the Internet only reaches your server if a rule says so. Depending on the brand, these rules are called "port forwarding", "virtual servers", "NAT" or "DMZ". Open the router's admin page (often <code>http://192.168.0.1</code>, <code>http://192.168.1.1</code> or <code>http://10.0.0.1</code>; some ISPs now push you to a phone app instead) and check:</p>
+<ul><li><strong>The admin password</strong> is not the one printed on the sticker, and <strong>remote management</strong> of the router is off unless you use it.</li><li><strong>No DMZ host</strong> points at the server. A DMZ sends everything the router has no rule for to one machine, which is the opposite of what you want.</li><li><strong>Every port forward</strong> has a reason you remember. A "22 to 192.168.1.20" rule set up for a test two years ago exposes your SSH to the whole Internet. Delete what you no longer use.</li><li><strong>IPv6</strong>: many ISPs now hand out IPv6, and each device then gets its own public address with no address translation in between. What protects it is the router's IPv6 firewall. Look for an "IPv6 firewall" or "block inbound IPv6" setting and make sure it is on. If there is none, the server's own firewall (step 5) is your only protection over IPv6.</li></ul>
+<p>To see what is listening on the server itself:</p>
+<pre><code>sudo ss -tulpn</code></pre>
+<p>Each line is an open port and the program behind it. An address of <code>127.0.0.1</code> or <code>[::1]</code> is only reachable from the server itself; <code>0.0.0.0</code> or <code>*</code> means "every address this machine has". Then test from outside: turn off Wi-Fi on your phone and, on mobile data, try to open the addresses or ports you believe are closed.</p>
+<h3>Behind CGNAT? Port forwarding will not work anyway</h3>
+<p>Some ISPs do not give you a public IPv4 address at all. Fixed wireless and 5G home internet, Starlink and a growing number of fiber providers put many customers behind one shared address, called CGNAT (carrier-grade NAT). Compare the WAN or Internet address shown in your router with the one a "what is my IP" site shows. If they differ, or if the router's address starts with <code>100.64</code> to <code>100.127</code>, you are behind CGNAT. Port forwards on your router then do nothing, which is safe but confusing. To reach home from outside, use a mesh VPN from step 3: it needs no open port on your side.</p>
+<h2>2. UPnP: the door software opens by itself</h2>
+<p>UPnP lets any device on your network ask the router to open a port, without asking you. That helps a game console, but any program or container on your server can do the same. Turn UPnP off in the router settings (often under "Advanced", "NAT" or "Network"). If you keep it for the console, at least look at the list of active UPnP forwards, which most routers show, and check that none points at the server.</p>
+<h2>3. A VPN instead of an open port</h2>
+<p>Want to reach your services from outside? The safest option is not to expose them at all, and to join your home network through a VPN instead:</p>
+<ul><li><strong>WireGuard</strong>: one UDP port forwarded on the router (51820 by default). WireGuard does not answer any packet that is not signed with a key it knows, so from outside the port looks closed. Once connected, your phone or laptop reaches your whole network as if you were at home. WireGuard is part of the Linux kernel; the <code>wireguard-tools</code> package is all you need.</li><li><strong>A mesh VPN</strong> (Tailscale, Headscale, NetBird...): no port to open on the router, and it works behind CGNAT. Your devices find each other through a coordination server. Tailscale is a hosted service (free for personal use at the time of writing); Headscale and NetBird can be self-hosted.</li></ul>
+<p>Only forward ports 80 and 443 if you really publish a site for other people, and then behind a reverse proxy with HTTPS (the <a href="../../tools/nginx/" rel="noopener">Nginx reverse proxy generator</a> writes that config). Never forward these to the Internet: SSH, a NAS or hypervisor admin page, a database, the Docker API (ports 2375 and 2376), or Home Assistant without HTTPS and two-factor login.</p>
+<h2>4. SSH: keys only, and never root</h2>
+<p>Even with no port forwarded, SSH is the front door of your server for every device on your network, including a badly secured smart plug. Create a key on your computer, copy it to the server, then refuse passwords.</p>
+<p>On your computer (not on the server):</p>
+<pre><code>ssh-keygen -t ed25519
+ssh-copy-id alex@192.168.1.20</code></pre>
+<p>Check that <code>ssh alex@192.168.1.20</code> logs you in without asking for the account password. Only then, on the server, create the file <code>/etc/ssh/sshd_config.d/10-hardening.conf</code>:</p>
+<pre><code>PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no</code></pre>
+<p>The name matters: sshd reads the files in that directory in alphabetical order and keeps the <strong>first</strong> value it finds for each setting. On Ubuntu, a file called <code>50-cloud-init.conf</code> sometimes contains <code>PasswordAuthentication yes</code>; a name starting with <code>10-</code> is read before it. Test the config, then apply it:</p>
+<pre><code>sudo sshd -t
+sudo sshd -T | grep -Ei &#x27;passwordauthentication|permitrootlogin&#x27;
+sudo systemctl reload ssh</code></pre>
+<p>The second command must print <code>passwordauthentication no</code> and <code>permitrootlogin no</code>. <strong>Keep your current session open</strong> and test a new login from a second terminal before you close anything: if something is wrong, you can still fix it. The <a href="../../tools/ssh-config/" rel="noopener">~/.ssh/config generator</a> then saves you from typing the address, user and key every time.</p>
+<p>What about fail2ban? It bans addresses that fail too many logins. With key-only SSH and no port open to the Internet, it adds little for SSH. It earns its place as soon as a service is exposed (a website, Nextcloud, Vaultwarden): the <a href="../../tools/fail2ban/" rel="noopener">fail2ban config generator</a> writes a commented <code>jail.local</code>.</p>
+<h2>5. The firewall, and the Docker trap</h2>
+<p>UFW ("Uncomplicated Firewall") ships with Ubuntu and is one install away on Debian (<code>sudo apt install ufw</code>). The idea: deny everything coming in, then allow what you need. Allow SSH <strong>before</strong> you turn the firewall on, or you lock yourself out:</p>
+<pre><code>sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw allow from 192.168.1.0/24 to any port 22 proto tcp
+sudo ufw enable
+sudo ufw status verbose</code></pre>
+<p>Replace <code>192.168.1.0/24</code> with your own network range. Look at the server's address with <code>ip -4 addr</code>: if it starts with <code>192.168.0.</code>, your range is <code>192.168.0.0/24</code>; if it starts with <code>10.0.0.</code>, it is <code>10.0.0.0/24</code>. SSH is then accepted only from inside your home. The <a href="../../tools/ufw/" rel="noopener">UFW rules generator</a> writes rules for your services (web, VPN, Jellyfin...) in the right order.</p>
+<p><strong>The trap</strong>: a port published by Docker (<code>-p 8080:80</code>, or <code>ports: - &quot;8080:80&quot;</code> in a compose.yaml) goes straight past UFW. Docker writes its own iptables rules, and they are applied before UFW's. <code>ufw status</code> shows nothing, yet the service answers the whole network, and the Internet too if the router forwards that port. The simplest fix is to publish on the local address only, then reach the service through a reverse proxy or the VPN:</p>
+<pre><code>ports:
+  - &quot;127.0.0.1:8080:80&quot;</code></pre>
+<p>The <a href="../../tools/docker-ports/" rel="noopener">Docker ports checker</a> reads the output of <code>docker ps</code> or your compose.yaml, lists the ports open to the whole network despite UFW, and writes the fix.</p>
+<h2>6. Security updates, automatically</h2>
+<p>A home server often goes untouched for months, so security fixes have to install themselves. Ubuntu Server already has <code>unattended-upgrades</code>; on Debian, install it:</p>
+<pre><code>sudo apt install unattended-upgrades
+sudo dpkg-reconfigure -plow unattended-upgrades</code></pre>
+<p>Answer "Yes" to the question. To check that it is doing its job:</p>
+<pre><code>systemctl list-timers &#x27;apt-daily*&#x27;
+sudo ls /var/log/unattended-upgrades/</code></pre>
+<p>Two limits to know. Kernel updates only take effect after a reboot: on Ubuntu, the file <code>/var/run/reboot-required</code> appears when one is needed. And <code>apt</code> does not update your Docker containers: you update an image with <code>docker compose pull</code> then <code>docker compose up -d</code>, yourself, after reading the release notes of the services that matter. Do not forget the router and the NAS either: their updates are set in their own admin pages.</p>
+<h2>7. 3-2-1 backups</h2>
+<p>A dead disk, a wrong command, ransomware, a burglary or a power surge: at home, all of these can happen. The 3-2-1 rule covers them:</p>
+<ul><li><strong>3 copies</strong> of your data: the original and two backups;</li><li>on <strong>2 different kinds of storage</strong> (the server's disk and a USB drive, or a NAS);</li><li>with <strong>1 copy away from home</strong>: at a friend's or family member's place, or encrypted with a cloud storage provider.</li></ul>
+<p>RAID is not a backup: it copies a deletion or a ransomware-encrypted file to every disk at once. A plain copy is not one either if it overwrites last night's version every night. Use a tool that keeps several versions and encrypts the offsite copy, such as restic; the <a href="../../tools/restic/" rel="noopener">restic backup generator</a> writes the script, the systemd service and the timer. The <a href="../../tools/rsync/" rel="noopener">rsync command builder</a> is enough for a local copy to a USB drive.</p>
+<p>Above all, <strong>test a restore</strong>: a backup you have never restored is a guess. Once a month, restore one folder into <code>/tmp</code> and compare it with the original.</p>
+<h2>8. Monitoring: know when something breaks</h2>
+<p>The day the disk fills up or the backup fails, you want a message on your phone, not the surprise of a dead service a week later. A few simple checks:</p>
+<pre><code>df -h
+systemctl --failed
+sudo smartctl -H /dev/sda
+journalctl -p err -b</code></pre>
+<p>They show disk space, failed services, disk health (package <code>smartmontools</code>; use <code>/dev/nvme0</code> for an NVMe SSD) and errors since the last boot. Schedule them with cron or a systemd timer and push the result to your phone (ntfy, Telegram, email). To watch your web services, Uptime Kuma runs in one container and alerts you when a page stops answering. If a scheduled job never seems to run, the <a href="../cron-job-not-running/" rel="noopener">8-point cron checklist</a> goes through the usual causes.</p>
+<h2>Check where you stand</h2>
+<p>Steps 4 to 8 can be checked from the server. The <a href="../../tools/audit/" rel="noopener">free home server audit</a> does it in about a minute: a read-only script that checks 25 points (SSH, firewall, fail2ban, updates, backups, Docker ports exposed to the network), gives you a score out of 100 and, for each problem, the exact command to fix it. Run it with <code>--lang en</code> for an English report. It cannot see your router: steps 1 to 3 are for you to check by hand, in the router's admin page and from a phone on mobile data.</p>
+<p>To fix what it finds:</p>
+<ul><li><a href="../../tools/ufw/" rel="noopener">UFW rules generator</a>: firewall rules that keep your SSH access;</li><li><a href="../../tools/ssh-config/" rel="noopener">~/.ssh/config generator</a>: key login, every day;</li><li><a href="../../tools/fail2ban/" rel="noopener">fail2ban config generator</a>: as soon as a service faces the Internet.</li></ul>
+</article>
+<aside class="produit-lie parcours"><h2>Want to go further?</h2><p>This guide stays free. Step 5 is where most Docker setups leak. This pack gives you 15 self-hosted services (Vaultwarden, Nextcloud, Jellyfin, Uptime Kuma, wg-easy for WireGuard, Caddy for HTTPS...) with every port published on 127.0.0.1 unless it truly needs to be reachable, pinned image versions and passwords in a separate .env file. The 36-page PDF covers the SSH tunnel, the ports to open, HTTPS with Caddy, backups and restore.</p><p><a class="bouton" href="https://hermesjourney682.gumroad.com/l/bfjseu" rel="noopener">See what's inside the Docker Compose pack (€9)</a></p><p class="note">The pack is in English (PDF and files). Our other products are in French, so they are not listed here. Written with help from an AI and reviewed; it funds this site.</p></aside>
+<nav class="voisins" aria-label="Related tools"><h2>Related tools</h2><ul><li><a href="../../../en/tools/audit/">Free home server security audit</a></li><li><a href="../../../en/tools/ufw/">UFW firewall rules generator</a></li><li><a href="../../../en/tools/ssh-config/">SSH config file generator (~/.ssh/config)</a></li><li><a href="../../../en/tools/fail2ban/">fail2ban config generator (jail.local)</a></li><li><a href="../../../en/tools/docker-ports/">Is Docker bypassing your firewall? Exposed ports checker</a></li><li><a href="../../../en/tools/restic/">restic automatic backup generator</a></li></ul></nav>
+</main>
+<footer>Linux &amp; DevOps Hub: free tools for small Linux servers. Written with help from an AI and reviewed (see <a href="../../../en/about/">About</a>).</footer>
+</body>
+</html>

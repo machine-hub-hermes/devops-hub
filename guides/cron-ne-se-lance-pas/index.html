@@ -6,6 +6,10 @@
 <title>Crontab qui ne s&#x27;exécute pas : diagnostic en 8 points | Linux &amp; DevOps Hub</title>
 <meta name="description" content="Commande qui marche dans le terminal mais pas dans cron ? Journal, PATH, chemins, droits, %, fins de ligne, MAILTO, fuseau : les 8 vérifications.">
 <link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/guides/cron-ne-se-lance-pas/">
+<link rel="alternate" hreflang="fr" href="https://machine-hub-hermes.github.io/devops-hub/guides/cron-ne-se-lance-pas/">
+<link rel="alternate" hreflang="en" href="https://machine-hub-hermes.github.io/devops-hub/en/guides/cron-job-not-running/">
+<link rel="alternate" hreflang="x-default" href="https://machine-hub-hermes.github.io/devops-hub/guides/cron-ne-se-lance-pas/">
+<meta property="og:locale:alternate" content="en_US">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Ma tâche cron ne se lance pas : diagnostic en 8 points","description":"Commande qui marche dans le terminal mais pas dans cron ? Journal, PATH, chemins, droits, %, fins de ligne, MAILTO, fuseau : les 8 vérifications.","url":"https://machine-hub-hermes.github.io/devops-hub/guides/cron-ne-se-lance-pas/","mainEntityOfPage":"https://machine-hub-hermes.github.io/devops-hub/guides/cron-ne-se-lance-pas/","inLanguage":"fr","datePublished":"2026-12-31","dateModified":"2026-12-31","author":{"@type":"Organization","name":"Linux & DevOps Hub","url":"https://machine-hub-hermes.github.io/devops-hub/"},"publisher":{"@type":"Organization","name":"Linux & DevOps Hub","url":"https://machine-hub-hermes.github.io/devops-hub/"}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Accueil","item":"https://machine-hub-hermes.github.io/devops-hub/"},{"@type":"ListItem","position":2,"name":"Ma tâche cron ne se lance pas : diagnostic en 8 points","item":"https://machine-hub-hermes.github.io/devops-hub/guides/cron-ne-se-lance-pas/"}]}</script>
 <link rel="stylesheet" href="../../assets/style.css">
@@ -16,10 +20,11 @@
 <meta property="og:locale" content="fr_FR">
 </head>
 <body>
-<header class="site"><div><a class="nom" href="../../">Linux &amp; DevOps Hub</a><nav><a href="../../#outils">Outils</a> <a href="../../outils/audit/">Audit gratuit</a> <a href="../../annuaire/">Annuaire</a> <a href="../../a-propos/">À propos</a> <a class="langue" href="../../en/" hreflang="en" lang="en">English</a></nav></div></header>
+<header class="site"><div><a class="nom" href="../../">Linux &amp; DevOps Hub</a><nav><a href="../../#outils">Outils</a> <a href="../../outils/audit/">Audit gratuit</a> <a href="../../annuaire/">Annuaire</a> <a href="../../a-propos/">À propos</a> <a class="langue" href="../../en/guides/cron-job-not-running/" hreflang="en" lang="en">English</a></nav></div></header>
 <main>
 <h1>Ma tâche cron ne se lance pas : diagnostic en 8 points</h1>
-<p class="chapo">La commande marche à la main, pas depuis la crontab. Voici comment trouver pourquoi en quelques minutes, sur Debian et Ubuntu, du plus probable au plus rare.</p>
+<p class="reponse">Une commande qui marche dans le terminal mais pas dans la crontab échoue presque toujours à cause de l'environnement de cron : <code>PATH</code> très court, <code>/bin/sh</code> au lieu de bash, pas de <code>.bashrc</code>. Écrivez des chemins absolus, redirigez la sortie vers un fichier (<code>&gt;&gt; /tmp/tache.log 2&gt;&amp;1</code>) et lisez le journal avec <code>journalctl -u cron</code> ou <code>grep CRON /var/log/syslog</code>. Les 8 vérifications ci-dessous vont de la cause la plus probable à la plus rare.</p>
+<p class="maj">Mis à jour le <time class="modifie" datetime="2026-12-31">31 décembre 2026</time></p>
 <article class="texte">
 <p>Si votre commande marche dans le terminal mais pas depuis la crontab, la cause est presque toujours la même : cron la lance dans un environnement presque vide (un <code>PATH</code> très court, pas de <code>.bashrc</code>, <code>/bin/sh</code> au lieu de bash, le dossier personnel comme dossier courant). Commencez par lire le journal de cron, puis suivez les 8 points ci-dessous dans l'ordre : les premiers expliquent la grande majorité des cas.</p>
 <p>Les commandes sont celles de Debian et d'Ubuntu (paquet <code>cron</code>). Remplacez <code>max</code> par votre nom d'utilisateur et les chemins par les vôtres.</p>

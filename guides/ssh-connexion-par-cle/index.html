@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connexion SSH par clé : créer, copier, désactiver le mot de passe | Linux &amp; DevOps Hub</title>
+<meta name="description" content="Créer une clé ed25519, la copier avec ssh-copy-id, tester, puis désactiver le mot de passe dans sshd_config sans perdre l&#x27;accès : la marche à suivre.">
+<link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/guides/ssh-connexion-par-cle/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Se connecter en SSH par clé et désactiver le mot de passe, sans se verrouiller dehors","description":"Créer une clé ed25519, la copier avec ssh-copy-id, tester, puis désactiver le mot de passe dans sshd_config sans perdre l'accès : la marche à suivre.","url":"https://machine-hub-hermes.github.io/devops-hub/guides/ssh-connexion-par-cle/","mainEntityOfPage":"https://machine-hub-hermes.github.io/devops-hub/guides/ssh-connexion-par-cle/","inLanguage":"fr","datePublished":"2027-01-01","dateModified":"2027-01-01","author":{"@type":"Organization","name":"Linux & DevOps Hub","url":"https://machine-hub-hermes.github.io/devops-hub/"},"publisher":{"@type":"Organization","name":"Linux & DevOps Hub","url":"https://machine-hub-hermes.github.io/devops-hub/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Accueil","item":"https://machine-hub-hermes.github.io/devops-hub/"},{"@type":"ListItem","position":2,"name":"Se connecter en SSH par clé et désactiver le mot de passe, sans se verrouiller dehors","item":"https://machine-hub-hermes.github.io/devops-hub/guides/ssh-connexion-par-cle/"}]}</script>
+<link rel="stylesheet" href="../../assets/style.css">
+<meta property="og:title" content="Connexion SSH par clé : créer, copier, désactiver le mot de passe | Linux &amp; DevOps Hub">
+<meta property="og:description" content="Créer une clé ed25519, la copier avec ssh-copy-id, tester, puis désactiver le mot de passe dans sshd_config sans perdre l&#x27;accès : la marche à suivre.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://machine-hub-hermes.github.io/devops-hub/guides/ssh-connexion-par-cle/">
+<meta property="og:locale" content="fr_FR">
+</head>
+<body>
+<header class="site"><div><a class="nom" href="../../">Linux &amp; DevOps Hub</a><nav><a href="../../#outils">Outils</a> <a href="../../outils/audit/">Audit gratuit</a> <a href="../../annuaire/">Annuaire</a> <a href="../../a-propos/">À propos</a> <a class="langue" href="../../en/" hreflang="en" lang="en">English</a></nav></div></header>
+<main>
+<h1>Se connecter en SSH par clé et désactiver le mot de passe, sans se verrouiller dehors</h1>
+<p class="reponse">Créez une clé avec <code>ssh-keygen -t ed25519</code>, copiez-la sur le serveur avec <code>ssh-copy-id utilisateur@serveur</code>, puis vérifiez dans une nouvelle fenêtre que la connexion par clé fonctionne. Seulement alors, mettez <code>PasswordAuthentication no</code> dans la configuration de sshd, testez avec <code>sudo sshd -t</code> et redémarrez SSH en gardant la première session ouverte. Dans cet ordre, une erreur ne vous enferme pas dehors.</p>
+<p class="maj">Mis à jour le <time class="modifie" datetime="2027-01-01">1er janvier 2027</time></p>
+<article class="texte">
+<p>La clé SSH remplace le mot de passe, protège des essais en rafale et se met en place en 10 minutes. L'ordre des étapes compte, car désactiver le mot de passe avant d'avoir testé la clé peut vous enfermer dehors. Suivez chaque instruction avec rigueur pour sécuriser votre accès.</p>
+<h2>Avant de commencer</h2>
+<p>Gardez une session SSH ouverte pendant toute l'opération et sachez comment accéder au serveur en secours par un écran physique et un clavier ou via la console de votre hébergeur.</p>
+<ul><li>Ne fermez jamais votre terminal actuel avant d'avoir validé la connexion par clé dans une nouvelle fenêtre.</li><li>Vérifiez que vous disposez des droits administrateur sur votre mini-serveur Debian ou Ubuntu.</li><li>Identifiez clairement le répertoire utilisateur sur votre machine locale et sur la machine distante.</li></ul>
+<h2>Étape 1 : créer la clé sur votre ordinateur</h2>
+<p>Ouvrez un terminal sur votre machine personnelle et tapez la commande suivante :</p>
+<pre><code>ssh-keygen -t ed25519 -C &quot;portable-de-max&quot;</code></pre>
+<p>Le système vous demande d'entrer une phrase secrète. Cette passphrase est vivement conseillée pour chiffrer votre clé privée sur le disque et empêcher son utilisation si votre ordinateur personnel est compromis.</p>
+<p>L'opération génère deux fichiers distincts dans le dossier caché <code>~/.ssh</code> de votre poste. Le premier fichier se nomme <code>id_ed25519</code> : c'est votre clé privée, strictement confidentielle, que vous ne devez jamais copier ni envoyer à personne. Le second fichier se nomme <code>id_ed25519.pub</code> : c'est votre clé publique, c'est-à-dire le certificat inoffensif que l'on va installer sur le serveur distant pour qu'il vous reconnaisse.</p>
+<h2>Étape 2 : copier la clé sur le serveur</h2>
+<p>Transférez votre clé publique sur le mini-serveur Debian ou Ubuntu. Exécutez cette commande depuis votre machine locale :</p>
+<pre><code>ssh-copy-id -i ~/.ssh/id_ed25519.pub max@192.168.1.50</code></pre>
+<p>Remplacez <code>max</code> par votre nom d'utilisateur et <code>192.168.1.50</code> par l'adresse IP de votre serveur.</p>
+<p>Si l'outil <code>ssh-copy-id</code> n'existe pas sur votre système, notamment sous Windows, copiez manuellement le contenu de votre fichier <code>.pub</code> à la fin du fichier <code>~/.ssh/authorized_keys</code> sur le serveur. Sur le serveur distant, assurez-vous ensuite que les permissions sont strictes pour garantir la sécurité de la connexion :</p>
+<pre><code>chmod 700 ~/.ssh</code></pre>
+<pre><code>chmod 600 ~/.ssh/authorized_keys</code></pre>
+<h2>Étape 3 : tester dans un NOUVEAU terminal</h2>
+<p>Ouvrez un tout nouveau terminal sur votre machine locale, indépendant du premier. Lancez la commande suivante :</p>
+<pre><code>ssh max@192.168.1.50</code></pre>
+<p>La connexion doit s'établir directement sans vous demander le mot de passe du compte utilisateur distant. Le système peut uniquement vous demander la phrase secrète de votre clé si vous en avez défini une lors de sa création. Laissez la première session ouverte par sécurité tant que le test n'est pas validé.</p>
+<h2>Si le serveur demande encore le mot de passe</h2>
+<p>Si l'authentification échoue et que le mot de passe est encore exigé, lancez une connexion en mode verbeux pour analyser le comportement du client :</p>
+<pre><code>ssh -v max@192.168.1.50</code></pre>
+<p>Cette commande affiche la liste des clés essayées et les raisons du rejet. Vérifiez les droits d'accès sur le serveur : le dossier <code>~/.ssh</code> doit être en lecture, écriture et exécution pour le propriétaire seul, et le fichier <code>authorized_keys</code> strictement en lecture et écriture pour le propriétaire. Assurez-vous également que votre dossier personnel n'est pas inopinément modifiable par les autres utilisateurs. Sur le serveur, consultez les logs récents du service SSH pour identifier l'origine exacte du refus :</p>
+<pre><code>sudo journalctl -u ssh --since &#x27;10 minutes ago&#x27;</code></pre>
+<p>Pour simplifier vos accès futurs et attribuer un nom court à votre mini-serveur, vous pouvez utiliser <a href="../../outils/ssh-config/" rel="noopener">le générateur de ~/.ssh/config</a>.</p>
+<h2>Étape 4 : désactiver le mot de passe</h2>
+<p>Sur Debian 12 et Ubuntu récents, on peut ajouter un petit fichier plutôt que modifier sshd_config :</p>
+<pre><code>sudo nano /etc/ssh/sshd_config.d/10-cle-seulement.conf</code></pre>
+<p>Ce fichier doit contenir la ligne :</p>
+<pre><code>PasswordAuthentication no</code></pre>
+<p>Le démon SSH garde la première valeur trouvée. D'où le préfixe 10- pour passer avant d'éventuels fichiers de nom plus grand, par exemple un 50-cloud-init.conf qui autoriserait le mot de passe.</p>
+<p>Vérifiez ensuite la syntaxe avec la commande :</p>
+<pre><code>sudo sshd -t</code></pre>
+<p>Si le terminal n'affiche aucune sortie, la syntaxe est correcte. Rechargez le service pour appliquer les changements :</p>
+<pre><code>sudo systemctl reload ssh</code></pre>
+<p>Testez la connexion depuis un nouveau terminal AVANT de fermer la session active. Pour prouver que le mot de passe est désormais refusé, forcez la méthode par mot de passe avec cette commande :</p>
+<pre><code>ssh -o PreferredAuthentications=password max@192.168.1.50</code></pre>
+<p>La tentative doit échouer immédiatement avec le message Permission denied.</p>
+<h2>Pour aller plus loin</h2>
+<ul><li>PermitRootLogin no pour interdire les connexions directes en root par SSH.</li><li><a href="../../outils/fail2ban/" rel="noopener">fail2ban</a> contre les essais répétés et les tentatives de force brute.</li><li><a href="../../outils/ufw/" rel="noopener">UFW</a> pour limiter les ports ouverts sur le mini-serveur.</li></ul>
+<h2>Questions fréquentes</h2>
+<p><strong>J'ai perdu ma clé, que faire ?</strong> Passez par l'accès de secours physique ou la console de votre hébergeur, ajoutez une nouvelle clé publique dans le fichier authorized_keys, puis retirez l'ancienne ligne compromise.</p>
+<p><strong>Faut-il une clé par ordinateur ?</strong> Oui, créez une paire de clés par machine cliente. Cela permet de révoquer l'accès d'un seul ordinateur en cas de perte ou de vol, sans impacter les autres accès.</p>
+</article>
+<aside class="produit-lie parcours"><h2>Et ensuite ?</h2><p>Ce guide reste gratuit. Si vous voulez aller plus loin, voici la suite.</p><ol><li><strong>Gratuit, si vous débutez :</strong> <a href="https://hermesjourney682.gumroad.com/l/zyaibd" rel="noopener">Kit de survie Linux : guide PDF, script et aide-mémoire</a> : guide PDF de plus de 10 pages pour se repérer dans le terminal et réparer quand ça casse, script d&#x27;installation des outils de base et aide-mémoire des commandes.</li><li><strong><a href="https://hermesjourney682.gumroad.com/l/ubnoyo" rel="noopener">Mini-serveur Linux à la maison : le guide complet (v2)</a></strong> (12 €, Gumroad) : Le chapitre 2 du guide complet va au bout de la connexion SSH : clé ed25519, durcissement de sshd, fichier ~/.ssh/config et que faire si vous êtes bloqué dehors. Les chapitres suivants sécurisent le reste (pare-feu, fail2ban, mises à jour, sauvegardes), avec une liste de vérification à la fin de chacun. <br><a class="bouton" href="https://hermesjourney682.gumroad.com/l/ubnoyo" rel="noopener">Voir le contenu (12 €)</a> <a class="bouton bouton-clair" href="../../produits/extraits/ubnoyo.pdf">Voir un extrait gratuit (PDF, 5 pages)</a></li></ol><p class="note">Produits en français (PDF et fichiers), rédigés avec l'aide d'une IA et relus. Ils financent ce site.</p></aside>
+<nav class="voisins" aria-label="Outils liés"><h2>Outils liés</h2><ul><li><a href="../../outils/ssh-config/">Générateur de fichier ~/.ssh/config</a></li><li><a href="../../outils/fail2ban/">Générateur de configuration fail2ban (jail.local)</a></li><li><a href="../../outils/ufw/">Générateur de règles de pare-feu UFW</a></li></ul></nav>
+</main>
+<footer>Linux &amp; DevOps Hub : outils gratuits pour mini-serveurs Linux. Textes rédigés avec l'aide d'une IA et relus (voir <a href="../../a-propos/">À propos</a>).</footer>
+</body>
+</html>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docker contourne UFW : vérifier et fermer les ports exposés | Linux &amp; DevOps Hub</title>
+<meta name="description" content="UFW indique « deny » mais le port d&#x27;un conteneur reste ouvert ? Pourquoi Docker passe devant UFW, comment le vérifier et trois façons de fermer le port.">
+<link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/guides/docker-contourne-ufw/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Docker contourne le pare-feu UFW : comment le vérifier et le corriger","description":"UFW indique « deny » mais le port d'un conteneur reste ouvert ? Pourquoi Docker passe devant UFW, comment le vérifier et trois façons de fermer le port.","url":"https://machine-hub-hermes.github.io/devops-hub/guides/docker-contourne-ufw/","mainEntityOfPage":"https://machine-hub-hermes.github.io/devops-hub/guides/docker-contourne-ufw/","inLanguage":"fr","datePublished":"2027-01-01","dateModified":"2027-01-01","author":{"@type":"Organization","name":"Linux & DevOps Hub","url":"https://machine-hub-hermes.github.io/devops-hub/"},"publisher":{"@type":"Organization","name":"Linux & DevOps Hub","url":"https://machine-hub-hermes.github.io/devops-hub/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Accueil","item":"https://machine-hub-hermes.github.io/devops-hub/"},{"@type":"ListItem","position":2,"name":"Docker contourne le pare-feu UFW : comment le vérifier et le corriger","item":"https://machine-hub-hermes.github.io/devops-hub/guides/docker-contourne-ufw/"}]}</script>
+<link rel="stylesheet" href="../../assets/style.css">
+<meta property="og:title" content="Docker contourne UFW : vérifier et fermer les ports exposés | Linux &amp; DevOps Hub">
+<meta property="og:description" content="UFW indique « deny » mais le port d&#x27;un conteneur reste ouvert ? Pourquoi Docker passe devant UFW, comment le vérifier et trois façons de fermer le port.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://machine-hub-hermes.github.io/devops-hub/guides/docker-contourne-ufw/">
+<meta property="og:locale" content="fr_FR">
+</head>
+<body>
+<header class="site"><div><a class="nom" href="../../">Linux &amp; DevOps Hub</a><nav><a href="../../#outils">Outils</a> <a href="../../outils/audit/">Audit gratuit</a> <a href="../../annuaire/">Annuaire</a> <a href="../../a-propos/">À propos</a> <a class="langue" href="../../en/" hreflang="en" lang="en">English</a></nav></div></header>
+<main>
+<h1>Docker contourne le pare-feu UFW : comment le vérifier et le corriger</h1>
+<p class="reponse">Docker publie les ports par ses propres règles iptables, dans la chaîne <code>FORWARD</code>, alors qu'UFW filtre la chaîne <code>INPUT</code> : un port publié avec <code>-p</code> ou <code>ports:</code> reste ouvert malgré <code>ufw deny</code>. Le plus simple est de publier le port sur <code>127.0.0.1</code> quand un reverse proxy local y accède ; sinon, filtrez dans la chaîne <code>DOCKER-USER</code> (fichier <code>/etc/ufw/after.rules</code>). Contrôlez ensuite depuis une autre machine avec <code>nmap</code> ou <code>nc -zv</code>.</p>
+<p class="maj">Mis à jour le <time class="modifie" datetime="2027-01-01">1er janvier 2027</time></p>
+<article class="texte">
+<p>Lorsque vous publiez un port avec Docker via l'option -p ou la section ports d'un fichier docker-compose, le moteur Docker modifie directement les règles iptables de votre système. Le trafic réseau destiné à un conteneur transite par la chaîne FORWARD du pare-feu, alors qu'UFW se concentre principalement sur le filtrage de la chaîne INPUT. Par conséquent, une commande telle que « ufw deny 8080 » peut rester totalement sans effet, laissant votre conteneur joignable depuis Internet ou le réseau local.</p>
+<p>Les commandes présentées ici sont conçues pour les distributions Debian et Ubuntu ; veillez à remplacer systématiquement les noms de conteneurs et les numéros de ports par vos propres valeurs. Vous pouvez consulter le <a href="../../outils/docker-ports/" rel="noopener">vérificateur de ports exposés</a> pour contrôler la sécurité de vos fichiers docker-compose avant leur mise en ligne.</p>
+<h2>Pourquoi UFW ne bloque pas Docker</h2>
+<p>Le fonctionnement par défaut de Docker repose sur une manipulation dynamique et prioritaire de la table NAT d'iptables pour assurer la connectivité des services. Cette configuration technique outrepasse les règles de filtrage que vous définissez manuellement dans l'interface simplifiée d'UFW.</p>
+<p>Comprendre cette hiérarchie de traitement des paquets est crucial pour maintenir la sécurité d'un mini-serveur exposé. Sans une configuration spécifique du démon Docker ou une gestion manuelle des chaînes iptables, le moteur crée un pont réseau qui court-circuite vos restrictions de sécurité habituelles.</p>
+<ul><li>UFW gère principalement les flux entrants destinés au système hôte lui-même via la chaîne INPUT.</li><li>Docker insère ses propres règles de routage et de traduction d'adresses dans la chaîne FORWARD pour diriger le trafic vers les réseaux virtuels des conteneurs.</li><li>Le système traite les règles Docker avant d'appliquer les restrictions définies dans UFW, ce qui rend ces dernières inopérantes pour protéger les ports exposés.</li></ul>
+<pre><code>sudo ufw status
+sudo ufw deny 8080/tcp</code></pre>
+<h2>Vérifier ce qui est exposé</h2>
+<p>Commencez par lister vos conteneurs actifs et leurs ports avec cette commande :</p>
+<pre><code>docker ps --format &#x27;table {{.Names}}\t{{.Ports}}&#x27;</code></pre>
+<p>Analysez attentivement la colonne des ports. Une ligne affichant <code>0.0.0.0:8080-&gt;80/tcp</code> signifie que le port 8080 est ouvert sur toutes les interfaces réseau de votre serveur, incluant l'adresse IP publique. À l'inverse, une mention <code>127.0.0.1:8080-&gt;80/tcp</code> indique que le service est joignable uniquement depuis le serveur lui-même.</p>
+<p>Utilisez ensuite cet outil système pour voir quels processus écoutent réellement sur vos interfaces réseau :</p>
+<pre><code>sudo ss -tlnp</code></pre>
+<p>Le test définitif s'effectue depuis un autre appareil, par exemple un smartphone connecté en 4G pour simuler un accès externe depuis Internet. Lancez la commande suivante :</p>
+<pre><code>curl -I http://ADRESSE_DU_SERVEUR:8080</code></pre>
+<p>Si vous recevez une réponse HTTP (comme un code 200 ou 403), cela confirme que le port est accessible publiquement. Docker a inséré ses propres règles prioritaires dans iptables, rendant vos règles UFW inopérantes pour ce conteneur spécifique.</p>
+<h2>Solution 1 : publier le port sur 127.0.0.1</h2>
+<p>Cette méthode constitue la correction la plus simple et la plus sûre si votre service doit être accessible uniquement en local ou via un reverse proxy installé sur la même machine. En liant explicitement le port à l'interface de boucle locale, Docker ne créera pas de règle d'ouverture sur l'interface réseau publique.</p>
+<p>Modifiez votre fichier docker-compose.yml en précisant l'adresse IP devant le port :</p>
+<pre><code>services:
+  web:
+    image: nginx
+    ports:
+      - &quot;127.0.0.1:8080:80&quot;</code></pre>
+<p>Pour un lancement manuel en ligne de commande, utilisez l'équivalent avec l'option -p :</p>
+<pre><code>docker run -p 127.0.0.1:8080:80 nginx</code></pre>
+<p>Vous devez impérativement recréer le conteneur pour que ce changement de configuration soit pris en compte par le démon Docker. Avec Docker Compose, utilisez la commande :</p>
+<pre><code>docker compose up -d</code></pre>
+<p>Une fois l'opération terminée, relancez la commande <code>docker ps</code> pour vérifier la modification. Vous constaterez que le port est désormais lié exclusivement à l'adresse 127.0.0.1. Le service est maintenant protégé des tentatives de connexion externes directes, car Docker ne l'expose plus sur l'interface réseau globale du serveur.</p>
+<h2>Solution 2 : filtrer dans la chaîne DOCKER-USER</h2>
+<p>Docker lit la chaîne DOCKER-USER avant ses propres règles, c'est l'endroit prévu pour ses propres filtres. En intervenant à ce niveau, vous agissez sur le flux de données avant que Docker ne le redirige vers les conteneurs. Appliquez cet exemple précis pour sécuriser votre installation :</p>
+<pre><code>sudo iptables -I DOCKER-USER -i eth0 ! -s 192.168.1.0/24 -j DROP</code></pre>
+<p>Pour adapter cette commande à votre système, remplacez eth0 par le nom de votre interface réseau que vous trouverez avec la commande « ip -br link ». Remplacez également 192.168.1.0/24 par votre réseau local. La règle refuse tout ce qui arrive de l'extérieur du réseau local vers les conteneurs, y compris les ports que vous voudriez publier exprès pour un accès public. Pour vérifier la bonne prise en compte de la modification, effectuez un contrôle avec :</p>
+<pre><code>sudo iptables -L DOCKER-USER -n -v</code></pre>
+<p>Sachez que cette règle disparaît au redémarrage tant qu'elle n'est pas rendue permanente. Le paquet iptables-persistent permet d'automatiser cette sauvegarde, mais il est nécessaire de l'étudier avant usage. Soyez prudent, car une erreur de manipulation peut couper l'accès SSH si vous êtes connecté par une autre interface : gardez toujours une session ouverte pour intervenir en cas de coupure réseau.</p>
+<h2>Solution 3 : un reverse proxy devant les conteneurs</h2>
+<p>Une alternative efficace consiste à utiliser un service intermédiaire pour gérer les accès. Dans cette architecture, seuls les ports 80 et 443 du proxy sont publiés sur votre serveur Debian ou Ubuntu. Tous les autres conteneurs de votre infrastructure n'ont aucune ligne ports: dans leur configuration Docker Compose et se parlent par un réseau Docker interne isolé. Cela empêche toute exposition accidentelle d'un service sensible sur le réseau public. Pour mettre en œuvre cette solution, vous pouvez consulter <a href="../../outils/nginx/" rel="noopener">la page Nginx</a>.</p>
+<h2>Ce qu'il ne faut pas faire</h2>
+<p>Il est déconseillé de mettre « iptables »: false dans le fichier /etc/docker/daemon.json. Cette option empêche Docker de gérer ses propres règles de pare-feu, ce qui casse en général l'accès réseau sortant des conteneurs. Sans ces règles automatiques, vos services ne pourront plus contacter l'extérieur pour télécharger des dépendances ou effectuer des mises à jour de sécurité. C'est une configuration complexe à éviter pour un débutant.</p>
+<h2>Questions fréquentes</h2>
+<p><strong>Faut-il quand même garder UFW ?</strong> Oui, c'est indispensable pour protéger les services qui ne tournent pas dans Docker, comme le serveur SSH par exemple. Consultez la documentation sur <a href="../../outils/ufw/" rel="noopener">la page UFW</a> pour configurer les règles de base.</p>
+<p><strong>Comment savoir si mon serveur est visible depuis Internet ?</strong> Effectuez un test depuis un autre réseau externe, par exemple un smartphone en connexion 4G, en utilisant un navigateur web ou la commande curl. Vérifiez également que votre box internet ne redirige pas des ports non désirés.</p>
+<p><strong>Dois-je redémarrer le conteneur après avoir changé la ligne ports: ?</strong> Un simple redémarrage ne suffit pas. Il faut recréer le conteneur avec la commande docker compose up -d, puis recontrôler l'état des ports avec docker ps.</p>
+<p>Pensez à retester l'accès depuis l'extérieur après chaque modification de configuration pour valider le résultat.</p>
+</article>
+<aside class="produit-lie parcours"><h2>Et ensuite ?</h2><p>Ce guide reste gratuit. Si vous voulez aller plus loin, voici la suite.</p><ol><li><strong>Gratuit, si vous débutez :</strong> <a href="https://hermesjourney682.gumroad.com/l/zyaibd" rel="noopener">Kit de survie Linux : guide PDF, script et aide-mémoire</a> : guide PDF de plus de 10 pages pour se repérer dans le terminal et réparer quand ça casse, script d&#x27;installation des outils de base et aide-mémoire des commandes.</li><li><strong><a href="https://hermesjourney682.gumroad.com/l/rksdj" rel="noopener">Pack docker-compose : 15 services auto-hébergés testés</a></strong> (9 €, Gumroad) : Pour ne plus avoir à fermer les ports un par un : dans les 15 services de ce pack (Vaultwarden, Nextcloud, Jellyfin, Uptime Kuma...), chaque port est publié sur 127.0.0.1 et l&#x27;accès passe par Caddy en HTTPS. Le PDF explique aussi comment mettre à jour et sauvegarder vos conteneurs. <br><a class="bouton" href="https://hermesjourney682.gumroad.com/l/rksdj" rel="noopener">Voir le contenu (9 €)</a> <a class="bouton bouton-clair" href="../../produits/extraits/rksdj.pdf">Voir un extrait gratuit (PDF, 5 pages)</a></li></ol><p class="note">Produits en français (PDF et fichiers), rédigés avec l'aide d'une IA et relus. Ils financent ce site.</p></aside>
+<nav class="voisins" aria-label="Outils liés"><h2>Outils liés</h2><ul><li><a href="../../outils/ufw/">Générateur de règles de pare-feu UFW</a></li><li><a href="../../outils/docker-ports/">Docker passe-t-il à travers mon pare-feu ? Vérificateur de ports exposés</a></li><li><a href="../../outils/docker-compose/">Générateur de fichier compose.yaml pour Docker</a></li></ul></nav>
+</main>
+<footer>Linux &amp; DevOps Hub : outils gratuits pour mini-serveurs Linux. Textes rédigés avec l'aide d'une IA et relus (voir <a href="../../a-propos/">À propos</a>).</footer>
+</body>
+</html>

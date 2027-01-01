@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tester sa sauvegarde restic : check et restauration d&#x27;essai | Linux &amp; DevOps Hub</title>
+<meta name="description" content="Une sauvegarde jamais restaurée n&#x27;est pas une sauvegarde. restic check, check --read-data-subset et restauration d&#x27;essai avec --target : la routine à suivre.">
+<link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/guides/tester-sauvegarde-restic/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Tester sa sauvegarde restic : vérifier le dépôt et restaurer un fichier","description":"Une sauvegarde jamais restaurée n'est pas une sauvegarde. restic check, check --read-data-subset et restauration d'essai avec --target : la routine à suivre.","url":"https://machine-hub-hermes.github.io/devops-hub/guides/tester-sauvegarde-restic/","mainEntityOfPage":"https://machine-hub-hermes.github.io/devops-hub/guides/tester-sauvegarde-restic/","inLanguage":"fr","datePublished":"2027-01-01","dateModified":"2027-01-01","author":{"@type":"Organization","name":"Linux & DevOps Hub","url":"https://machine-hub-hermes.github.io/devops-hub/"},"publisher":{"@type":"Organization","name":"Linux & DevOps Hub","url":"https://machine-hub-hermes.github.io/devops-hub/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Accueil","item":"https://machine-hub-hermes.github.io/devops-hub/"},{"@type":"ListItem","position":2,"name":"Tester sa sauvegarde restic : vérifier le dépôt et restaurer un fichier","item":"https://machine-hub-hermes.github.io/devops-hub/guides/tester-sauvegarde-restic/"}]}</script>
+<link rel="stylesheet" href="../../assets/style.css">
+<meta property="og:title" content="Tester sa sauvegarde restic : check et restauration d&#x27;essai | Linux &amp; DevOps Hub">
+<meta property="og:description" content="Une sauvegarde jamais restaurée n&#x27;est pas une sauvegarde. restic check, check --read-data-subset et restauration d&#x27;essai avec --target : la routine à suivre.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://machine-hub-hermes.github.io/devops-hub/guides/tester-sauvegarde-restic/">
+<meta property="og:locale" content="fr_FR">
+</head>
+<body>
+<header class="site"><div><a class="nom" href="../../">Linux &amp; DevOps Hub</a><nav><a href="../../#outils">Outils</a> <a href="../../outils/audit/">Audit gratuit</a> <a href="../../annuaire/">Annuaire</a> <a href="../../a-propos/">À propos</a> <a class="langue" href="../../en/" hreflang="en" lang="en">English</a></nav></div></header>
+<main>
+<h1>Tester sa sauvegarde restic : vérifier le dépôt et restaurer un fichier</h1>
+<p class="reponse">Une sauvegarde ne vaut que si elle se restaure. Lancez <code>restic check</code> pour vérifier la structure du dépôt, <code>restic check --read-data-subset=5%</code> pour relire une partie des données, puis restaurez un dossier ailleurs avec <code>restic restore latest --target /tmp/essai</code> et comparez-le à l'original (<code>diff -r</code>). À refaire chaque mois, par exemple avec un minuteur systemd.</p>
+<p class="maj">Mis à jour le <time class="modifie" datetime="2027-01-01">1er janvier 2027</time></p>
+<article class="texte">
+<p>Une sauvegarde qui tourne sans erreur dans vos scripts cron ne prouve absolument pas que vous saurez restaurer vos données en cas de sinistre. On découvre généralement l'absence de plan de reprise le jour de la panne matérielle ou de l'attaque par rançongiciel. La routine de test ci-dessous prend seulement dix minutes à exécuter sur votre mini-serveur Debian ou Ubuntu.</p>
+<h2>Ce que vérifie restic check</h2>
+<p>La commande simple <code>restic check</code> vérifie uniquement la structure et la cohérence globale de votre dépôt, c'est-à-dire l'intégrité des index et la présence des fichiers de données. Elle ne relit cependant pas le contenu réel de chaque fichier.</p>
+<p>La commande complète <code>restic check --read-data</code> relit quant à elle l'intégralité des données stockées. Cette opération est très longue sur un gros volume, et sur un dépôt distant, elle télécharge l'intégralité des archives, ce qui peut saturer votre bande passante.</p>
+<p>Le meilleur compromis au quotidien consiste à utiliser la commande <code>restic check --read-data-subset=10%</code> qui ne relit qu'un dixième des données choisies de manière aléatoire. Vous pouvez aussi écrire <code>restic check --read-data-subset=1/5</code> pour relire exactement le cinquième des fichiers, en changeant de tranche à chaque session de maintenance pour couvrir progressivement tout le volume.</p>
+<p>Ces exemples de commandes supposent que les variables d'environnement indispensables <code>RESTIC_REPOSITORY</code> et <code>RESTIC_PASSWORD_FILE</code> sont déjà exportées dans votre terminal courant. Pour configurer vos scripts proprement, consultez <a href="../../outils/restic/" rel="noopener">le générateur restic</a> du site qui simplifie la rédaction des fichiers de service systemd.</p>
+<h2>Lister les sauvegardes</h2>
+<p>La commande suivante permet d'afficher l'ensemble des sauvegardes disponibles dans le dépôt, avec leur identifiant unique et leur date :</p>
+<pre><code>restic snapshots</code></pre>
+<p>Pour inspecter précisément le contenu de la toute dernière sauvegarde effectuée, utilisez la commande suivante :</p>
+<pre><code>restic ls latest</code></pre>
+<p>Si le retour est trop long, ajoutez un filtre pour ne voir que les vingt premières lignes :</p>
+<pre><code>restic ls latest | head -n 20</code></pre>
+<h2>Restaurer un dossier dans un répertoire d'essai</h2>
+<p>Avant toute manipulation sur le système de production, créez un répertoire temporaire pour recevoir les données restaurées :</p>
+<pre><code>mkdir /tmp/essai-restauration</code></pre>
+<p>Lancez ensuite la restauration de la dernière sauvegarde en ciblant un dossier spécifique :</p>
+<pre><code>restic restore latest --target /tmp/essai-restauration --include /home/max/documents</code></pre>
+<p>L'option <code>--target</code> indique le répertoire où écrire les fichiers extraits. L'option <code>--include</code> restreint l'opération au chemin indiqué. N'utilisez jamais <code>--target /</code> ou le dossier d'origine, sous peine d'écraser vos fichiers actuels en production.</p>
+<p>Restic recrée toute l'arborescence d'origine sous le dossier cible. Pour vérifier l'intégrité des données, comparez le dossier source et le dossier restauré avec l'outil de comparaison :</p>
+<pre><code>diff -r /home/max/documents /tmp/essai-restauration/home/max/documents</code></pre>
+<p>Une absence totale de sortie signifie que les fichiers sont rigoureusement identiques. Nettoyez ensuite le répertoire d'essai avec la commande :</p>
+<pre><code>rm -r /tmp/essai-restauration</code></pre>
+<p>Ouvrez concrètement l'un des fichiers restaurés, qu'il s'agisse d'un document texte ou d'une base de données, pour valider définitivement sa lisibilité.</p>
+<h2>Automatiser le contrôle</h2>
+<p>Un contrôle léger chaque semaine permet de détecter rapidement toute corruption silencieuse. Ajoutez cette ligne dans votre crontab :</p>
+<pre><code>0 4 * * 0 /usr/local/bin/restic-check.sh &gt;&gt; /var/log/restic-check.log 2&gt;&amp;1</code></pre>
+<p>Le script <code>/usr/local/bin/restic-check.sh</code> doit définir lui-même les variables indispensables avant de lancer la vérification partielle :</p>
+<pre><code>#!/bin/bash
+export RESTIC_REPOSITORY=&quot;/mnt/sauvegardes&quot;
+export RESTIC_PASSWORD_FILE=&quot;/etc/restic/motdepasse.txt&quot;
+restic check --read-data-subset=5%</code></pre>
+<p>Le service cron démarre avec un environnement presque vide, ce qui oblige à déclarer explicitement les variables dans le script. Si la tâche ne s'exécute pas, consultez le guide sur <a href="../cron-ne-se-lance-pas/" rel="noopener">le diagnostic cron</a>. Notez que <a href="../../outils/systemd/" rel="noopener">les minuteurs systemd</a> offrent une alternative moderne pour planifier ces opérations.</p>
+<h2>Une restauration complète une fois par trimestre</h2>
+<p>Simulez la perte totale du serveur en restaurant vos données dans un dossier d'essai, exactement comme décrit dans la section précédente. Ouvrez ensuite manuellement les fichiers importants, comme vos bases de données exportées ou vos documents de configuration, pour valider leur intégrité réelle.</p>
+<h2>Questions fréquentes</h2>
+<p><strong>Que faire si restic check signale une erreur ?</strong> Ne supprimez aucune sauvegarde et ne lancez surtout pas les commandes forget ou prune. Relancez le contrôle pour confirmer, notez le message exact et consultez la documentation officielle de restic.</p>
+<p><strong>Une seule copie suffit-elle ?</strong> Non. La règle 3-2-1 recommande de conserver au moins trois copies de vos données sur deux supports différents, dont une copie stockée hors site.</p>
+<p><strong>Que se passe-t-il si je perds le mot de passe du dépôt ?</strong> Les données sont définitivement irrécupérables. Conservez impérativement ce mot de passe dans un gestionnaire sécurisé, situé en dehors du mini-serveur.</p>
+</article>
+<aside class="produit-lie parcours"><h2>Et ensuite ?</h2><p>Ce guide reste gratuit. Si vous voulez aller plus loin, voici la suite.</p><ol><li><strong>Gratuit, si vous débutez :</strong> <a href="https://hermesjourney682.gumroad.com/l/zyaibd" rel="noopener">Kit de survie Linux : guide PDF, script et aide-mémoire</a> : guide PDF de plus de 10 pages pour se repérer dans le terminal et réparer quand ça casse, script d&#x27;installation des outils de base et aide-mémoire des commandes.</li><li><strong><a href="https://hermesjourney682.gumroad.com/l/srirzp" rel="noopener">Sauvegardes restic et alertes Telegram pour mini-serveur Linux</a></strong> (5 €, Gumroad) : Cette page montre le test à la main ; ce pack l&#x27;automatise. Restauration d&#x27;essai chaque mois comparée au dossier d&#x27;origine, restic check et rétention, contrôle de l&#x27;espace disque, alerte Telegram en cas d&#x27;échec, minuteurs systemd prêts à l&#x27;emploi. <br><a class="bouton" href="https://hermesjourney682.gumroad.com/l/srirzp" rel="noopener">Voir le contenu (5 €)</a> <a class="bouton bouton-clair" href="../../produits/extraits/srirzp.pdf">Voir un extrait gratuit (PDF, 5 pages)</a></li></ol><p class="note">Produits en français (PDF et fichiers), rédigés avec l'aide d'une IA et relus. Ils financent ce site.</p></aside>
+<nav class="voisins" aria-label="Outils liés"><h2>Outils liés</h2><ul><li><a href="../../outils/restic/">Générateur de sauvegarde restic automatique</a></li><li><a href="../../outils/cron/">Décodeur et générateur d&#x27;expressions cron</a></li><li><a href="../../outils/systemd/">Générateur de service et de timer systemd</a></li></ul></nav>
+</main>
+<footer>Linux &amp; DevOps Hub : outils gratuits pour mini-serveurs Linux. Textes rédigés avec l'aide d'une IA et relus (voir <a href="../../a-propos/">À propos</a>).</footer>
+</body>
+</html>

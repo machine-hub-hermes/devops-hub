@@ -10,6 +10,8 @@ footer { max-width: 860px; margin: 0 auto; padding: 20px; color: var(--gris); fo
 h1 { margin-top: 28px; line-height: 1.25; }
 h2 { margin-top: 34px; }
 .chapo { font-size: 1.08em; color: var(--gris); }
+.reponse { font-size: 1.05em; border-left: 4px solid var(--bleu); background: #f5f9fd; padding: 10px 14px; margin: 14px 0 6px; }
+.maj { font-size: .9em; color: var(--gris); margin: 4px 0 14px; }
 a { color: var(--bleu); }
 pre { background: #f6f8fa; border: 1px solid var(--bord); border-radius: 6px; padding: 12px 14px; overflow-x: auto; }
 code { background: #f1f3f5; padding: 1px 5px; border-radius: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.93em; }

@@ -10,7 +10,7 @@
 <link rel="alternate" hreflang="en" href="https://machine-hub-hermes.github.io/devops-hub/en/tools/chmod/">
 <link rel="alternate" hreflang="x-default" href="https://machine-hub-hermes.github.io/devops-hub/outils/chmod/">
 <meta property="og:locale:alternate" content="en_US">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Calculateur de permissions chmod (octal, rwx, symbolique)","description":"Cochez les droits ou saisissez 755 ou rwxr-xr-x : l'outil convertit dans les deux sens et donne la commande chmod à copier. Gratuit, dans votre navigateur.","url":"https://machine-hub-hermes.github.io/devops-hub/outils/chmod/","inLanguage":"fr","applicationCategory":"DeveloperApplication","operatingSystem":"Tous (navigateur web)","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Calculateur de permissions chmod (octal, rwx, symbolique)","description":"Cochez les droits ou saisissez 755 ou rwxr-xr-x : l'outil convertit dans les deux sens et donne la commande chmod à copier. Gratuit, dans votre navigateur.","url":"https://machine-hub-hermes.github.io/devops-hub/outils/chmod/","inLanguage":"fr","dateModified":"2026-12-29","applicationCategory":"DeveloperApplication","operatingSystem":"Tous (navigateur web)","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Accueil","item":"https://machine-hub-hermes.github.io/devops-hub/"},{"@type":"ListItem","position":2,"name":"Calculateur de permissions chmod (octal, rwx, symbolique)","item":"https://machine-hub-hermes.github.io/devops-hub/outils/chmod/"}]}</script>
 <link rel="stylesheet" href="../../assets/style.css">
 <meta property="og:title" content="Calculateur de permissions chmod (octal, rwx, symbolique) | Linux &amp; DevOps Hub">
@@ -24,6 +24,8 @@
 <main>
 <h1>Calculateur de permissions chmod (octal, rwx, symbolique)</h1>
 <p class="chapo">Cochez les droits ou saisissez 755 ou rwxr-xr-x : l&#x27;outil convertit dans les deux sens et donne la commande chmod à copier. Gratuit, dans votre navigateur.</p>
+<p class="reponse">Chaque fichier a trois groupes de droits (propriétaire, groupe, autres), et chaque droit vaut un chiffre : lecture 4, écriture 2, exécution 1. On additionne par groupe : 755 donne <code>rwxr-xr-x</code> (le propriétaire fait tout, les autres lisent et exécutent) et 644 donne <code>rw-r--r--</code>, le réglage courant d'un fichier ordinaire. La commande s'écrit <code>chmod 755 fichier</code>, ou <code>chmod u+x fichier</code> pour changer un seul droit.</p>
+<p class="maj">Mis à jour le <time class="modifie" datetime="2026-12-29">29 décembre 2026</time></p>
 <section class="outil" aria-label="Outil"><div id="outil" data-slug="chmod"><noscript>Cet outil a besoin de JavaScript pour fonctionner dans votre navigateur.</noscript></div></section>
 <script src="../../assets/chmod.js" defer></script>
 <article class="texte">
