@@ -178,6 +178,155 @@
     return ligne;
   }
 
+  // Lecteur YAML COMMUN : docker-compose-security.js le lit aussi (window.DockerPortsOutil.lireYaml), pas de deuxième analyseur.
+  // Sous-ensemble de YAML qui suffit à compose : tableaux et listes en retrait (liste au même retrait que sa clé comprise),
+  // [..] et {..} sur une ou plusieurs lignes, ancres &x, alias *x, clé de fusion <<, blocs | et >.
+  // Les valeurs restent en texte brut, guillemets compris (sansGuillemets() pour les retirer). Ne lève jamais d'exception.
+  // shortcut: pas d'échappements "\n", de clés complexes (?), de scalaires simples sur plusieurs lignes ni de 2e document ;
+  // à revoir si un compose réel en a besoin (les lignes concernées sont signalées dans erreurs).
+  function estTiret(t) { return t === "-" || /^-\s/.test(t); }
+  function cleValeur(t) {
+    var m = /^("(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^\s"'#[\]{},*&!|>-][^#]*?|-[^\s#][^#]*?)\s*:(?:\s+(.*))?$/.exec(t);
+    return m ? [sansGuillemets(m[1]), m[2] === undefined ? "" : m[2].trim()] : null;
+  }
+  function ouverts(s) {  // crochets et accolades non refermés, hors guillemets
+    var n = 0, q = null, i;
+    for (i = 0; i < s.length; i++) {
+      var c = s[i];
+      if (q) { if (c === q) { q = null; } } else if (c === "\"" || c === "'") { q = c; } else if (c === "[" || c === "{") { n++; } else if (c === "]" || c === "}") { n--; }
+    }
+    return n;
+  }
+
+  function lireYaml(texte) {
+    var brutes = String(texte || "").replace(/\r/g, "").split("\n"), lignes = [], erreurs = [], ancres = Object.create(null), i;
+    for (i = 0; i < brutes.length; i++) {
+      var ligne = sansCommentaire(brutes[i].replace(/^\t+/, function (x) { return x.replace(/\t/g, "  "); })).replace(/\s+$/, "");
+      var t = ligne.trim();
+      if (!t) { continue; }
+      if (/^(---|\.\.\.)(\s|$)/.test(t)) { if (lignes.length) { break; } continue; }
+      var l = { n: i + 1, ind: /^ */.exec(ligne)[0].length, t: t };
+      var sansTirets = t.replace(/^(-\s+)+/, ""), col = l.ind + t.length - sansTirets.length;
+      var kv = cleValeur(sansTirets), reste = kv ? kv[1] : sansTirets;
+      reste = reste.replace(/^&\S+\s*/, "");
+      if (/^[|>][+-]?\d*$/.test(reste)) {  // bloc | ou > : lignes suivantes plus à droite que la clé (ou que le tiret), gardées telles quelles
+        var contenu = [], base = kv ? col : col - 1;
+        while (i + 1 < brutes.length && (!brutes[i + 1].trim() || /^ */.exec(brutes[i + 1])[0].length > base)) { contenu.push(brutes[++i].trim()); }
+        l.bloc = contenu.join(reste[0] === "|" ? "\n" : " ").trim();
+      } else if (ouverts(reste) > 0) {  // [..] ou {..} sur plusieurs lignes : recollées en une
+        while (i + 1 < brutes.length && ouverts(l.t) > 0) { l.t += " " + sansCommentaire(brutes[++i]).trim(); }
+      }
+      lignes.push(l);
+    }
+    var pos = 0;
+    function erreur(l) { erreurs.push(l.n); }
+    function flux(s) {
+      var k = 0;
+      function blancs() { while (k < s.length && /\s/.test(s[k])) { k++; } }
+      function scalaire(stops, cle) {  // cle : une clé de {..} s'arrête aussi au « : » suivi d'un blanc, d'une virgule ou de la fin
+        blancs();
+        var d = k;
+        if (s[k] === "\"" || s[k] === "'") {
+          var q = s[k++];
+          while (k < s.length && s[k] !== q) { k += s[k] === "\\" && q === "\"" ? 2 : 1; }
+          k++;
+          return s.slice(d, k);
+        }
+        while (k < s.length && stops.indexOf(s[k]) < 0 && !(cle && s[k] === ":" && /^[\s,}]?$/.test(s[k + 1] || ""))) { k++; }
+        var v = s.slice(d, k).trim();
+        return v[0] === "*" ? ancres[v.slice(1)] : v;
+      }
+      function val(stops) {
+        blancs();
+        var c = s[k];
+        if (c === "[") {
+          var a = [];
+          k++;
+          while (k < s.length) { blancs(); if (s[k] === "]") { k++; break; } a.push(val(",]")); blancs(); if (s[k] === ",") { k++; } else if (s[k] !== "]") { k++; } }
+          return a;
+        }
+        if (c === "{") {
+          var o = Object.create(null);
+          k++;
+          while (k < s.length) {
+            blancs();
+            if (s[k] === "}") { k++; break; }
+            var cle = sansGuillemets(scalaire(",}", true));
+            blancs();
+            var v = null;
+            if (s[k] === ":") { k++; v = val(",}"); }
+            o[cle] = v;
+            blancs();
+            if (s[k] === ",") { k++; } else if (s[k] !== "}") { k++; }
+          }
+          return o;
+        }
+        return scalaire(stops);
+      }
+      return val("");
+    }
+    function valeur(reste, l, ind) {
+      var ancre = null, m = /^&(\S+)\s*(.*)$/.exec(reste), v;
+      if (m) { ancre = m[1]; reste = m[2]; }
+      reste = reste.replace(/^!\S*\s*/, "");  // étiquettes !!str, !reset...
+      if (reste === "") {
+        var s = lignes[pos];
+        v = s && s.ind > ind ? bloc(s.ind) : (s && s.ind === ind && estTiret(s.t) ? liste(ind) : null);
+      } else if (reste[0] === "*") { v = ancres[reste.slice(1)]; } else if (reste[0] === "[" || reste[0] === "{") { v = flux(reste); } else if (/^[|>]/.test(reste) && l.bloc !== undefined) { v = l.bloc; } else { v = reste; }
+      if (ancre) { ancres[ancre] = v; }
+      return v === undefined ? null : v;
+    }
+    function bloc(ind) { return estTiret(lignes[pos].t) ? liste(ind) : carte(ind); }
+    function carte(ind) {
+      var o = Object.create(null), fusions = [];
+      while (pos < lignes.length) {
+        var l = lignes[pos];
+        if (l.ind < ind) { break; }
+        pos++;
+        var kv = l.ind === ind && !estTiret(l.t) ? cleValeur(l.t) : null;
+        if (!kv) { erreur(l); continue; }
+        var v = valeur(kv[1], l, ind);
+        if (kv[0] === "<<") { fusions.push(v); } else { o[kv[0]] = v; }
+      }
+      fusions.forEach(function (f) {  // les clés écrites gagnent ; entre sources fusionnées, la première gagne
+        (Array.isArray(f) ? f : [f]).forEach(function (x) {
+          if (x && typeof x === "object" && !Array.isArray(x)) { Object.keys(x).forEach(function (k) { if (!(k in o)) { o[k] = x[k]; } }); }
+        });
+      });
+      return o;
+    }
+    function liste(ind) {
+      var a = [];
+      while (pos < lignes.length) {
+        var l = lignes[pos];
+        if (l.ind < ind || (l.ind === ind && !estTiret(l.t))) { break; }
+        if (l.ind > ind) { erreur(l); pos++; continue; }
+        var reste = l.t.replace(/^-\s*/, ""), col = ind + l.t.length - reste.length;
+        if (reste === "") { pos++; var s = lignes[pos]; a.push(s && s.ind > ind ? bloc(s.ind) : null); continue; }
+        if (estTiret(reste) || (cleValeur(reste) && !/^[[{*&]/.test(reste))) {  // « - clé: v » ou « - - x » : la suite commence à col
+          l.ind = col; l.t = reste; a.push(bloc(col)); continue;
+        }
+        pos++;
+        a.push(valeur(reste, l, ind));
+      }
+      return a;
+    }
+    var racine = null;
+    if (lignes.length) {
+      racine = bloc(Math.min.apply(null, lignes.map(function (x) { return x.ind; })));
+      while (pos < lignes.length) { erreur(lignes[pos++]); }
+    }
+    return { racine: racine, erreurs: erreurs };
+  }
+
+  function estCarte(x) { return !!x && typeof x === "object" && !Array.isArray(x); }
+
+  // Services d'un compose.yaml : { services: {nom: objet} ou null, erreurs: [numéros de lignes ignorées] }.
+  function lireServices(texte) {
+    var y = lireYaml(texte);
+    return { services: estCarte(y.racine) && estCarte(y.racine.services) ? y.racine.services : null, erreurs: y.erreurs };
+  }
+
   var RE_NUM = /^(\d+(-\d+)?|\$\{?[A-Za-z_][^}]*\}?)$/;
 
   // Syntaxe courte : "8080:80", "127.0.0.1:8080:80/udp", "[::1]:8080:80", "3000" (port hôte au hasard), "${IP}:8080:80".
@@ -211,50 +360,21 @@
   }
 
   function lireCompose(texte) {
-    var res = { entrees: [], hote: [], illisibles: [] };
-    var dansServices = false, indService = -1, service = null, indPorts = -1, long = null;
-    function ajouter(e, brut) { if (e) { res.entrees.push(e); } else { res.illisibles.push([service, brut]); } }
-    function finirLong() { if (long) { ajouter(lireLong(service, long), JSON.stringify(long)); long = null; } }
-    function element(v) {
-      var kv = /^([a-z_]+)\s*:\s*(.*)$/.exec(v);
-      if (kv && !/^\d/.test(v)) { long = {}; long[kv[1]] = sansGuillemets(kv[2]); } else { ajouter(lireCourt(service, v), v); }
-    }
-    texte.replace(/\r/g, "").split("\n").forEach(function (brute) {
-      var ligne = sansCommentaire(brute).replace(/\s+$/, "");
-      if (!ligne.trim()) { return; }
-      var ind = /^ */.exec(ligne)[0].length, t = ligne.trim();
-      if (ind === 0) {
-        finirLong(); indPorts = -1; service = null;
-        dansServices = /^services\s*:$/.test(t);
-        return;
-      }
-      if (!dansServices) { return; }
-      if (indService < 0) { indService = ind; }
-      if (ind <= indService) {
-        finirLong(); indPorts = -1;
-        var ms = /^["']?([A-Za-z0-9._-]+)["']?\s*:$/.exec(t);
-        service = ind === indService && ms ? ms[1] : null;
-        return;
-      }
-      if (!service) { return; }
-      if (indPorts >= 0 && (ind > indPorts || (ind === indPorts && t[0] === "-"))) {
-        if (t[0] === "-") { finirLong(); element(t.slice(1).trim()); return; }
-        var kv = /^([a-z_]+)\s*:\s*(.*)$/.exec(t);
-        if (long && kv) { long[kv[1]] = sansGuillemets(kv[2]); }
-        return;
-      }
-      finirLong(); indPorts = -1;
-      var mp = /^ports\s*:\s*(.*)$/.exec(t);
-      if (mp) {
-        var reste = mp[1].trim();
-        if (reste[0] === "[") {
-          reste.replace(/^\[|\]$/g, "").split(",").forEach(function (x) { if (x.trim()) { ajouter(lireCourt(service, x), x.trim()); } });
-        } else { indPorts = ind; }
-        return;
-      }
-      if (/^network_mode\s*:\s*["']?host["']?$/.test(t) && res.hote.indexOf(service) < 0) { res.hote.push(service); }
+    var res = { entrees: [], hote: [], illisibles: [] }, services = lireServices(texte).services || {};
+    Object.keys(services).forEach(function (service) {
+      var s = services[service];
+      if (!estCarte(s)) { return; }
+      (Array.isArray(s.ports) ? s.ports : []).forEach(function (x) {
+        var e, brut;
+        if (estCarte(x)) {
+          var champs = {};
+          Object.keys(x).forEach(function (k) { champs[k] = sansGuillemets(x[k] === null ? "" : x[k]); });
+          e = lireLong(service, champs); brut = JSON.stringify(champs);
+        } else { brut = String(x === null ? "" : x).trim(); e = lireCourt(service, brut); }
+        if (e) { res.entrees.push(e); } else { res.illisibles.push([service, brut]); }
+      });
+      if (sansGuillemets(s.network_mode || "") === "host") { res.hote.push(service); }
     });
-    finirLong();
     return res;
   }
 
@@ -321,18 +441,20 @@
   // Un port publié sur une adresse précise est souvent voulu (réseau local) : simple note, pas de correction imposée.
   function aCorriger(res) { return res.ports.filter(function (g) { return g.verdict === "reseau"; }); }
 
+  function portLocal(g) { return "127.0.0.1:" + g.hote + ":" + g.conteneur + (g.proto === "tcp" ? "" : "/" + g.proto); }
+
   function corrections(res, langue) {
     var T = tx(langue), l = [], derniers = null;
     var liste = aCorriger(res);
     if (!liste.length) { return ""; }
     liste.forEach(function (g) {
-      var p = "127.0.0.1:" + g.hote + ":" + g.conteneur + (g.proto === "tcp" ? "" : "/" + g.proto);
+      var p = portLocal(g);
       if (derniers !== g.nom) { if (l.length) { l.push(""); } l.push(T.cCompose(g.nom)); derniers = g.nom; }
       l.push("      - \"" + p + "\"");
     });
     if (res.format === "ps") {
       l.push(""); l.push(T.cRun);
-      liste.forEach(function (g) { l.push("docker run ... -p 127.0.0.1:" + g.hote + ":" + g.conteneur + (g.proto === "tcp" ? "" : "/" + g.proto) + " ..."); });
+      liste.forEach(function (g) { l.push("docker run ... -p " + portLocal(g) + " ..."); });
     }
     l.push(""); l.push(T.cApres);
     l.push("docker compose up -d");
@@ -489,13 +611,18 @@
     module.exports = {
       TXT: TXT, EXEMPLE_PS: EXEMPLE_PS, EXEMPLE_COMPOSE: EXEMPLE_COMPOSE, lirePs: lirePs, lireCompose: lireCompose, lireCourt: lireCourt,
       detecter: detecter, classer: classer, analyser: analyser, resume: resume, corrections: corrections, notes: notes,
-      reglesLan: reglesLan, validerLan: validerLan, libelleAdresse: libelleAdresse, construireInterface: construireInterface
+      reglesLan: reglesLan, validerLan: validerLan, libelleAdresse: libelleAdresse, construireInterface: construireInterface,
+      lireYaml: lireYaml, lireServices: lireServices, sansGuillemets: sansGuillemets, portLocal: portLocal
     };
+  }
+  // la page docker-compose-security charge aussi ce fichier : elle lit le même lecteur YAML et la même règle des ports
+  if (typeof window !== "undefined") {
+    window.DockerPortsOutil = { lireYaml: lireYaml, lireServices: lireServices, sansGuillemets: sansGuillemets, analyser: analyser, portLocal: portLocal, libellePorts: libellePorts };
   }
   if (typeof document !== "undefined") {
     var demarrer = function () {
       var racine = document.getElementById("outil");
-      if (racine) { construireInterface(racine); }
+      if (racine && (racine.getAttribute("data-slug") || "docker-ports") === "docker-ports") { construireInterface(racine); }
     };
     if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", demarrer); } else { demarrer(); }
   }
