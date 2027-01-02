@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>restic retention policy simulator (forget --keep-daily, weekly, monthly) | Linux &amp; DevOps Hub</title>
+<meta name="description" content="Describe your backups and your --keep-… rules (or paste your restic forget command): the simulator shows day by day which snapshots are kept or removed, why each one is kept, and your oldest restore point. Free, runs in your browser.">
+<link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/en/tools/restic-retention/">
+<link rel="alternate" hreflang="fr" href="https://machine-hub-hermes.github.io/devops-hub/outils/restic-retention/">
+<link rel="alternate" hreflang="en" href="https://machine-hub-hermes.github.io/devops-hub/en/tools/restic-retention/">
+<link rel="alternate" hreflang="x-default" href="https://machine-hub-hermes.github.io/devops-hub/outils/restic-retention/">
+<meta property="og:locale:alternate" content="fr_FR">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"restic retention policy simulator (forget --keep-daily, weekly, monthly)","description":"Describe your backups and your --keep-… rules (or paste your restic forget command): the simulator shows day by day which snapshots are kept or removed, why each one is kept, and your oldest restore point. Free, runs in your browser.","url":"https://machine-hub-hermes.github.io/devops-hub/en/tools/restic-retention/","inLanguage":"en","dateModified":"2027-01-02","applicationCategory":"DeveloperApplication","operatingSystem":"Any (web browser)","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://machine-hub-hermes.github.io/devops-hub/en/"},{"@type":"ListItem","position":2,"name":"restic retention policy simulator (forget --keep-daily, weekly, monthly)","item":"https://machine-hub-hermes.github.io/devops-hub/en/tools/restic-retention/"}]}</script>
+<link rel="stylesheet" href="../../../assets/style.css">
+<meta property="og:title" content="restic retention policy simulator (forget --keep-daily, weekly, monthly) | Linux &amp; DevOps Hub">
+<meta property="og:description" content="Describe your backups and your --keep-… rules (or paste your restic forget command): the simulator shows day by day which snapshots are kept or removed, why each one is kept, and your oldest restore point. Free, runs in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://machine-hub-hermes.github.io/devops-hub/en/tools/restic-retention/">
+<meta property="og:locale" content="en_US">
+</head>
+<body>
+<header class="site"><div><a class="nom" href="../../../en/">Linux &amp; DevOps Hub</a><nav><a href="../../../en/#tools">Tools</a> <a href="../../../en/tools/audit/">Free audit</a> <a href="../../../en/about/">About</a> <a class="langue" href="../../../outils/restic-retention/" hreflang="fr" lang="fr">Français</a></nav></div></header>
+<main>
+<h1>restic retention policy simulator (forget --keep-daily, weekly, monthly)</h1>
+<p class="chapo">Describe your backups and your --keep-… rules (or paste your restic forget command): the simulator shows day by day which snapshots are kept or removed, why each one is kept, and your oldest restore point. Free, runs in your browser.</p>
+<p class="reponse"><code>restic forget</code> keeps the newest snapshot of each of the last N periods (hour, day, ISO week, month, year) <strong>that have a backup</strong>, and a snapshot kept by any single rule stays. So <code>--keep-daily 7 --keep-weekly 4 --keep-monthly 6</code> keeps about 13 snapshots, not 17, and <code>--keep-within 30d</code> counts back from the latest backup. Always run <code>--dry-run</code> before <code>--prune</code>.</p>
+<p class="maj">Updated <time class="modifie" datetime="2027-01-02">January 2, 2027</time></p>
+<section class="outil" aria-label="Tool"><div id="outil" data-slug="restic-retention"><noscript>This tool needs JavaScript to run in your browser.</noscript></div></section>
+<script src="../../../assets/restic-retention.js" defer></script>
+<article class="texte">
+<h2>What this simulator is for</h2>
+<p><code>restic forget</code> removes every snapshot that your <code>--keep-…</code> rules don't keep. <code>--dry-run</code> makes it safe, but it only answers once the backups exist, on your real repository. The simulator answers beforehand: it creates months or years of backups (hourly, daily, Monday to Friday, weekly, with missed runs if you like), applies your rules with the same logic as restic and shows, day by day, what is left. Each kept snapshot comes with its reason, written the way restic prints it (<code>daily snapshot</code>, <code>weekly snapshot</code>, <code>oldest monthly snapshot</code>…).</p>
+<p>Nothing is sent to a server: everything runs in your browser.</p>
+<h2>How restic decides what to keep</h2>
+<p>restic sorts the snapshots from newest to oldest, then hands them one by one to each rule.</p>
+<ul><li><code>--keep-last N</code> keeps the N newest snapshots, whatever they are.</li><li><code>--keep-hourly</code>, <code>--keep-daily</code>, <code>--keep-weekly</code>, <code>--keep-monthly</code> and <code>--keep-yearly</code> split time into <strong>calendar</strong> hours, days, weeks, months or years, and keep the newest snapshot of each of the last N periods <strong>that have a snapshot</strong>.</li><li><code>--keep-within 30d</code> keeps everything less than 30 days old, counted back from the newest snapshot (not from the moment you run the command).</li><li><code>--keep-within-daily 30d</code> (and its <code>-hourly</code>, <code>-weekly</code>, <code>-monthly</code>, <code>-yearly</code> siblings) keeps one snapshot per day, but only inside that window.</li><li><code>--keep-tag monthly</code> keeps any snapshot carrying that tag.</li></ul>
+<p>A snapshot kept by any one rule stays. Rules don't share out their slots: if Sunday's backup is already kept as a "daily", it also counts as the "weekly" for its week. That is why <code>--keep-daily 7 --keep-weekly 4 --keep-monthly 6</code> keeps about 13 snapshots, not 17. The simulator counts them for you, rule by rule, in the "kept by this rule only" column.</p>
+<h2>The example from the official documentation</h2>
+<p>The restic documentation uses 11 weekday backups from 21 April to 2 May 2025, with two backups on some Fridays and one Wednesday missing. With <code>--keep-daily 5</code>, restic keeps 2 May at 23:00, 1 May, 29 April, 28 April and <strong>25 April at 23:00</strong>: 30 April has no backup, so it doesn't count, and the fifth day is the Friday before. 2 May at 11:00 is removed, because only the newest snapshot of each day counts.</p>
+<p>With <code>--keep-within-daily 7d</code> it keeps only 4: the window starts at exactly 23:00 on 25 April, and a snapshot must be <strong>strictly</strong> newer than that limit. Both results are part of the simulator's automated tests, which reproduce them exactly.</p>
+<h2>Only periods with a backup count</h2>
+<p>This is the most common surprise. <code>--keep-daily 7</code> does not mean "the last 7 days": it means "the last 7 days on which a backup ran". If the machine is off at weekends, the 7 dailies cover 9 days. If you only back up once a week, <code>--keep-daily 7</code> keeps 7 weeks. Set the frequency to "Once a week" to see it; the simulator points it out as well.</p>
+<p>For a fixed window in time, use <code>--keep-within</code> or <code>--keep-within-daily</code>.</p>
+<h2>When there aren't enough backups yet</h2>
+<p>At first, <code>--keep-monthly 6</code> only finds two or three months. restic then keeps everything it can, <strong>plus</strong> the oldest snapshot, labelled <code>oldest monthly snapshot</code>, so that the history is as long as possible. Set the simulated period to 1 month and you'll see that reason at the bottom of the list.</p>
+<h2>Weeks, months and daylight saving time</h2>
+<p>Weeks run from Monday 00:00 to Sunday 23:59 (ISO weeks). Some years have 53 weeks: 28 December 2026 to 3 January 2027 is week 53 of 2026, so only one "weekly" is kept for those days that straddle two years.</p>
+<p>Durations follow the calendar: <code>--keep-within 1y</code> from 29 February 2024 goes back to 1 March 2023, and <code>1m</code> from 31 March lands on 2 March (there is no "31 February"). Periods are cut by the snapshot's <strong>local time</strong>. When clocks go back in autumn, two hourly backups fall in the same hour (01:00 to 01:59 twice in New York) and <code>--keep-hourly</code> keeps only one. Pick your time zone in the form.</p>
+<h2>Writing --keep-within correctly</h2>
+<p>A duration is written in one piece, without spaces, with four units only: <code>y</code> (years), <code>m</code> (months), <code>d</code> (days), <code>h</code> (hours). For example <code>30d</code>, <code>1y6m</code> or <code>2y5m7d3h</code>.</p>
+<ul><li>There is no <code>w</code> unit: write <code>14d</code>, not <code>2w</code>.</li><li><code>m</code> means <strong>months</strong>. <code>1h30m</code> is not an hour and a half, it is 1 hour and 30 months.</li><li><code>7 days</code> or a bare <code>7</code> are rejected by restic.</li></ul>
+<p>The simulator checks every duration and explains what is wrong.</p>
+<h2>Paste your own command</h2>
+<p>Already have a command in a script or crontab? Paste it into the box and click "Read the command". The <code>--keep-…</code>, <code>--prune</code>, <code>--dry-run</code> and <code>--group-by</code> options are read, lines split with <code>\</code> and quotes are understood, and the rest (<code>-r</code>, <code>--password-file</code>…) is ignored. The simulator flags a <code>forget</code> without <code>--prune</code>: the snapshots leave the list, but no disk space is freed.</p>
+<h2>Several machines in one repository</h2>
+<p>By default restic applies the rules separately to each group of snapshots from the same host and the same folders (<code>--group-by host,paths</code>). The simulator shows one group. Watch out for <code>--group-by &#x27;&#x27;</code>: all your servers then form a single group, and <code>--keep-last 7</code> keeps 7 snapshots in total, not 7 per machine.</p>
+<h2>Before you run the real command</h2>
+<p>The simulator gives you two commands. Run the first one, with <code>--dry-run</code>: restic prints the "keep" and "remove" lists without touching anything. Compare them with the simulator's list, then run the second one, with <code>--prune</code>. A policy that would keep nothing (a tag nobody carries, for example) makes restic stop with an error instead of wiping everything, and an empty policy is refused.</p>
+<p>To run all of this every night, the <a href="../restic/" rel="noopener">restic backup generator</a> writes the script, the systemd service and the timer. And a backup is only worth something if it restores: the guide <a href="../../guides/test-restic-backup/" rel="noopener">how to test a restic backup</a> shows how to check.</p>
+<h2>Frequently asked questions</h2>
+<h3>Which policy suits a home server?</h3>
+<p><code>--keep-daily 7 --keep-weekly 4 --keep-monthly 6</code> is a good start: one week to the day, a month to the week, six months to the month, for about 13 snapshots. Add <code>--keep-yearly 2</code> if your data changes slowly and space isn't tight.</p>
+<h3>Can restic delete everything by mistake?</h3>
+<p>Not with <code>--keep-…</code> rules: the newest snapshot is always kept by <code>--keep-last</code>, the period rules and the <code>--keep-within</code> rules. Only a policy made of tags alone could keep nothing, and restic then stops with an error.</p>
+<h3>Is the result guaranteed to match restic?</h3>
+<p>The simulator follows the algorithm of restic 0.17 and 0.18 (BSD-2 licensed code) and reproduces the examples from its documentation. Your real snapshots may have slightly different times: confirming that on your repository is exactly what <code>--dry-run</code> is for.</p>
+</article>
+<aside class="produit-lie parcours"><h2>Want to go further?</h2><p>This tool stays free. Once your data is safe, the next step on most home servers is the services themselves. This pack, in English, gives you 15 self-hosted services ready to start (Vaultwarden, Nextcloud, Jellyfin, Uptime Kuma...): commented compose files, pinned image versions and a PDF of 10+ pages.</p><p><a class="bouton" href="https://hermesjourney682.gumroad.com/l/bfjseu" rel="noopener">See what's inside the Docker Compose pack (€9)</a></p><p class="note">The pack is in English (PDF and files). Our other products are in French, so they are not listed here. Written with help from an AI and reviewed; it funds this site.</p></aside>
+<aside class="produit-lie"><strong>Guide:</strong> <a href="../../../en/guides/test-restic-backup/">Can you really restore your restic backup? Follow the test routine</a>.</aside>
+<nav class="voisins" aria-label="Related tools"><h2>Related tools</h2><ul><li><a href="../restic/">restic automatic backup generator</a></li><li><a href="../rsync/">rsync command builder, explained</a></li><li><a href="../systemd/">systemd service and timer generator</a></li></ul></nav>
+</main>
+<footer>Linux &amp; DevOps Hub: free tools for small Linux servers. Written with help from an AI and reviewed (see <a href="../../../en/about/">About</a>).</footer>
+</body>
+</html>

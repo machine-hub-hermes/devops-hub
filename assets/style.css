@@ -61,4 +61,19 @@ header.site nav a.langue { font-weight: 600; margin-right: 0; }
 ol.contenu li { margin: 5px 0; }
 details { margin: 8px 0; }
 summary { cursor: pointer; color: var(--bleu); }
+.outil .frise { margin: 10px 0 4px; overflow-x: auto; }
+.frise-mois { display: grid; grid-template-columns: 5.2em repeat(31, minmax(6px, 1fr)); gap: 2px; align-items: center; margin: 2px 0; }
+.frise-nom { font-size: .8em; color: var(--gris); white-space: nowrap; }
+.jour { display: inline-block; height: 13px; min-width: 6px; border-radius: 2px; }
+.jour.garde { background: #1a7f37; }
+.jour.supprime { background: #d0d7de; }
+.jour.vide { background: #fff; border: 1px dashed #b6bcc3; }
+.frise-legende .jour { width: 13px; vertical-align: -2px; margin-left: 6px; }
+.frise-legende { font-size: .9em; color: var(--gris); }
+.outil .grille-regles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0 18px; }
+.outil .grille-regles input { width: 100%; }
+ul.avertissements { padding-left: 20px; }
+ul.avertissements li { margin: 5px 0; }
+li.av-erreur { color: #cb2431; font-weight: 600; }
+li.av-attention { color: #8a4b00; }
 .fr-tag { background: #fff8c5; color: #6a5300; padding: 2px 8px; border-radius: 12px; font-size: .85em; }
