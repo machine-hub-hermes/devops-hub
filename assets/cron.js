@@ -326,9 +326,9 @@
     return okM && okS;
   }
 
-  function prochaines(champs, nb) {
+  function prochaines(champs, nb, depuis) {
     var res = [];
-    var maintenant = new Date();
+    var maintenant = depuis || new Date();
     var j, d, h, mi, t, ih, im;
     var heures = champs[1].valeurs, minutes = champs[0].valeurs;
     for (j = 0; j < 366 * 9 && res.length < nb; j++) {
@@ -356,6 +356,7 @@
       boutons: [["*/5 * * * *", "toutes les 5 min"], ["0 3 * * *", "tous les jours à 3 h"], ["30 2 * * 1", "lundi 2 h 30"],
         ["0 0 1 * *", "1er du mois"], ["0 */6 * * *", "toutes les 6 h"], ["0 9-17 * * 1-5", "heures de bureau"], ["@reboot", "au démarrage"]],
       copierExpr: "Copier l'expression", hProchaines: "5 prochaines exécutions",
+      versSystemd: "Convertir cette ligne en timer systemd", versSystemdNote: " (le générateur systemd fait la conversion, règle du OU comprise)",
       noteDates: "Les dates sont calculées avec le fuseau horaire de votre navigateur ; cron utilise celui du serveur. " +
         "Un jour du mois ET un jour de la semaine renseignés ensemble : cron exécute la commande si l'un OU l'autre correspond.",
       liReboot: "Pas de date prévue : la commande est lancée au démarrage de la machine.",
@@ -378,6 +379,7 @@
       boutons: [["*/5 * * * *", "every 5 min"], ["0 3 * * *", "daily at 3 am"], ["30 2 * * 1", "Monday 2:30 am"],
         ["0 0 1 * *", "1st of the month"], ["0 */6 * * *", "every 6 hours"], ["0 9-17 * * 1-5", "office hours"], ["@reboot", "at boot"]],
       copierExpr: "Copy expression", hProchaines: "Next 5 runs",
+      versSystemd: "Convert this line to a systemd timer", versSystemdNote: " (the systemd generator does the conversion, including the OR rule)",
       noteDates: "Dates use your browser's time zone; cron uses the server's. " +
         "If you set both a day of the month AND a day of the week, cron runs the command when EITHER one matches.",
       liReboot: "No scheduled date: the command runs when the machine boots.",
@@ -464,9 +466,15 @@
     var liste = el("ul", "prochaines");
     b1.appendChild(liste);
     b1.appendChild(el("p", "note", T.noteDates));
+    var pSystemd = el("p", "note");
+    var lienSystemd = el("a", null, T.versSystemd);
+    pSystemd.appendChild(lienSystemd); pSystemd.appendChild(document.createTextNode(T.versSystemdNote));
+    b1.appendChild(pSystemd);
     racine.appendChild(b1);
 
     function afficher() {
+      // même chemin relatif en fr (outils/cron/) et en en (en/tools/cron/) : la page systemd est la voisine
+      lienSystemd.setAttribute("href", "../systemd/?cron=" + encodeURIComponent(champ.value.trim()) + "#outil");
       sortie.textContent = ""; liste.textContent = ""; tableau.textContent = "";
       var an;
       try { an = analyser(champ.value, langue); } catch (err) {
@@ -586,10 +594,12 @@
   if (typeof module !== "undefined" && module.exports) {
     module.exports = { analyser: analyser, decrire: decrire, prochaines: prochaines, TXT: TXT, construireInterface: construireInterface };
   }
+  // la page systemd charge aussi ce fichier pour son mode « depuis une ligne cron » : elle lit le même analyseur
+  if (typeof window !== "undefined") { window.CronOutil = { analyser: analyser, prochaines: prochaines }; }
   if (typeof document !== "undefined") {
     var demarrer = function () {
       var racine = document.getElementById("outil");
-      if (racine) { construireInterface(racine); }
+      if (racine && (racine.getAttribute("data-slug") || "cron") === "cron") { construireInterface(racine); }
     };
     if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", demarrer); } else { demarrer(); }
   }

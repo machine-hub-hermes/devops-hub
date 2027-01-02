@@ -4,17 +4,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>systemd service and timer generator | Linux &amp; DevOps Hub</title>
-<meta name="description" content="Fill in a form and get the .service file, an optional .timer that replaces a cron line, and the commands to enable and check them. Free, runs in your browser.">
+<meta name="description" content="Fill in a form or paste a cron line and get the .service file, the .timer that replaces it, and the commands to enable and check them. Free, in your browser.">
 <link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/en/tools/systemd/">
 <link rel="alternate" hreflang="fr" href="https://machine-hub-hermes.github.io/devops-hub/outils/systemd/">
 <link rel="alternate" hreflang="en" href="https://machine-hub-hermes.github.io/devops-hub/en/tools/systemd/">
 <link rel="alternate" hreflang="x-default" href="https://machine-hub-hermes.github.io/devops-hub/outils/systemd/">
 <meta property="og:locale:alternate" content="fr_FR">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"systemd service and timer generator","description":"Fill in a form and get the .service file, an optional .timer that replaces a cron line, and the commands to enable and check them. Free, runs in your browser.","url":"https://machine-hub-hermes.github.io/devops-hub/en/tools/systemd/","inLanguage":"en","dateModified":"2026-12-29","applicationCategory":"DeveloperApplication","operatingSystem":"Any (web browser)","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"systemd service and timer generator","description":"Fill in a form or paste a cron line and get the .service file, the .timer that replaces it, and the commands to enable and check them. Free, in your browser.","url":"https://machine-hub-hermes.github.io/devops-hub/en/tools/systemd/","inLanguage":"en","dateModified":"2027-01-02","applicationCategory":"DeveloperApplication","operatingSystem":"Any (web browser)","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://machine-hub-hermes.github.io/devops-hub/en/"},{"@type":"ListItem","position":2,"name":"systemd service and timer generator","item":"https://machine-hub-hermes.github.io/devops-hub/en/tools/systemd/"}]}</script>
 <link rel="stylesheet" href="../../../assets/style.css">
 <meta property="og:title" content="systemd service and timer generator | Linux &amp; DevOps Hub">
-<meta property="og:description" content="Fill in a form and get the .service file, an optional .timer that replaces a cron line, and the commands to enable and check them. Free, runs in your browser.">
+<meta property="og:description" content="Fill in a form or paste a cron line and get the .service file, the .timer that replaces it, and the commands to enable and check them. Free, in your browser.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://machine-hub-hermes.github.io/devops-hub/en/tools/systemd/">
 <meta property="og:locale" content="en_US">
@@ -23,11 +23,11 @@
 <header class="site"><div><a class="nom" href="../../../en/">Linux &amp; DevOps Hub</a><nav><a href="../../../en/#tools">Tools</a> <a href="../../../en/tools/audit/">Free audit</a> <a href="../../../en/about/">About</a> <a class="langue" href="../../../outils/systemd/" hreflang="fr" lang="fr">Français</a></nav></div></header>
 <main>
 <h1>systemd service and timer generator</h1>
-<p class="chapo">Fill in a form and get the .service file, an optional .timer that replaces a cron line, and the commands to enable and check them. Free, runs in your browser.</p>
+<p class="chapo">Fill in a form or paste a cron line and get the .service file, the .timer that replaces it, and the commands to enable and check them. Free, in your browser.</p>
 <p class="reponse">A systemd service is a small text file in <code>/etc/systemd/system/</code> (for example <code>myscript.service</code>) that says which program to start, as which user and when to restart it. To run it on a schedule, pair it with a <code>.timer</code> file of the same name: it replaces a crontab line and keeps the output in the journal. Enable both with <code>sudo systemctl daemon-reload</code>, then <code>sudo systemctl enable --now myscript.timer</code>.</p>
-<p class="maj">Updated <time class="modifie" datetime="2026-12-29">December 29, 2026</time></p>
+<p class="maj">Updated <time class="modifie" datetime="2027-01-02">January 2, 2027</time></p>
 <section class="outil" aria-label="Tool"><div id="outil" data-slug="systemd"><noscript>This tool needs JavaScript to run in your browser.</noscript></div></section>
-<script src="../../../assets/systemd.js" defer></script>
+<script src="../../../assets/cron.js" defer></script><script src="../../../assets/systemd.js" defer></script>
 <article class="texte">
 <h2>Why a systemd service instead of a script in a terminal</h2>
 <p>systemd is the service manager on Debian, Ubuntu and almost every current distribution. It starts programs at boot, restarts them when they fail and keeps their output in the journal. One small text file is enough to hand it your own script or application, and a second file, a timer, does the job of a cron line with a few extra benefits.</p>
@@ -82,6 +82,11 @@ WantedBy=timers.target</code></pre>
 sudo systemctl enable --now my-script.timer
 systemctl list-timers                       # next and last run of every timer
 sudo systemctl start my-script.service      # run the job once now, to test it</code></pre>
+<h2>Converting an existing cron line</h2>
+<p>Tick "Schedule it with a timer", pick "convert a cron line" and paste the line exactly as it is in your crontab, command included. The tool writes the service, the timer, the commands, and a list of what changes. To check what the line does first, the <a href="../cron/" rel="noopener">cron explainer</a> reads it in plain English and lists its next 5 runs; its "Convert this line to a systemd timer" link opens this page with the schedule filled in.</p>
+<p>Four traps the tool handles for you:</p>
+<ul><li><strong>Day of month AND day of week.</strong> <code>0 0 13 * 5</code> does not mean "Friday the 13th". Cron runs the job on the 13th of every month <strong>and</strong> on every Friday, as soon as EITHER field matches. A single <code>Fri *-*-13</code> line would only fire on Friday the 13th, so the tool writes two <code>OnCalendar=</code> lines and the timer fires when any of them matches. The rule only applies when both fields are set without a <code>*</code>: <code>0 0 */2 * 1</code> is still an AND.</li><li><strong><code>@weekly</code> means Sunday</strong> in cron, but systemd's <code>weekly</code> means Monday. The tool writes <code>Sun *-*-* 00:00:00</code>. Sunday is 0 or 7 in cron and <code>Sun</code> in systemd.</li><li><strong>No shell runs the command any more.</strong> Redirections (<code>&gt;&gt; file 2&gt;&amp;1</code>), pipes, <code>~</code> and <code>$VARIABLE</code> don't work as-is in <code>ExecStart=</code>, so the tool hands the command to <code>/bin/sh -c</code>, as cron does, and doubles the <code>$</code> and <code>%</code> signs that systemd would otherwise interpret. An unescaped <code>%</code>, which cuts a crontab command short, is flagged instead of guessed.</li><li><strong><code>MAILTO</code> has no equivalent.</strong> Output goes to the journal (<code>journalctl -u name.service</code>). <code>PATH=</code> and other variables above the line become <code>Environment=</code> lines, and <code>CRON_TZ=</code> becomes the time zone at the end of <code>OnCalendar</code>.</li></ul>
+<p>A <code>crontab -e</code> line fits a user unit (<code>~/.config/systemd/user/</code>, <code>systemctl --user</code>, no sudo); run <code>loginctl enable-linger</code> so it keeps running while you are logged out. An <code>/etc/crontab</code> line, with a user name as its 6th field, becomes a system unit with <code>User=</code>. Finally, remove the old line from the crontab, or the job runs twice. If it wasn't running under cron in the first place, the <a href="../../guides/cron-job-not-running/" rel="noopener">8-point cron checklist</a> helps you find out why before you convert it.</p>
 <h2>Common mistakes</h2>
 <p><strong>Forgetting daemon-reload.</strong> After any change to a <code>.service</code> or <code>.timer</code> file, run <code>sudo systemctl daemon-reload</code>, then restart the unit. Until then systemd keeps using the old version, and <code>systemctl status</code> warns that the file changed on disk.</p>
 <p><strong>A restart loop.</strong> With <code>Restart=on-failure</code>, a program that crashes on startup is restarted over and over (<code>activating (auto-restart)</code>). By default, after 5 failures within 10 seconds systemd gives up with <code>start request repeated too quickly</code>. The cause is in <code>journalctl -u my-script -n 50 --no-pager</code>; once it is fixed, <code>sudo systemctl reset-failed my-script</code> clears the counter.</p>
@@ -97,6 +102,6 @@ sudo systemctl start my-script.service      # run the job once now, to test it</
 <aside class="produit-lie"><strong>Guide:</strong> <a href="../../../en/guides/test-restic-backup/">Can you really restore your restic backup? Follow the test routine</a>.</aside>
 <nav class="voisins" aria-label="Related tools"><h2>Related tools</h2><ul><li><a href="../cron/">Cron expression explainer and generator</a></li><li><a href="../restic/">restic automatic backup generator</a></li><li><a href="../docker-compose/">Docker Compose file generator (compose.yaml)</a></li></ul></nav>
 </main>
-<footer>Linux &amp; DevOps Hub: free tools for small Linux servers. Written with help from an AI and reviewed (see <a href="../../../en/about/">About</a>).</footer>
+<footer>Linux &amp; DevOps Hub: free tools for small Linux servers. Written with help from an AI and reviewed (see <a href="../../../en/about/">About</a>). <a class="source" href="https://github.com/machine-hub-hermes/homelab-config-generators/blob/main/tools/systemd.js" rel="noopener">Source code</a></footer>
 </body>
 </html>

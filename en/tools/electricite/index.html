@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home server electricity cost calculator (kWh and cost per month, per year) | Linux &amp; DevOps Hub</title>
+<meta name="description" content="Mini PC, Raspberry Pi, NAS, hard drives, switch: enter each device&#x27;s idle and load power and get energy use and cost per day, month and year at the official price per kWh (US EIA average, UK Ofgem cap, peak and off-peak supported), with each device&#x27;s share. Free, runs in your browser.">
+<link rel="canonical" href="https://machine-hub-hermes.github.io/devops-hub/en/tools/electricite/">
+<link rel="alternate" hreflang="fr" href="https://machine-hub-hermes.github.io/devops-hub/outils/electricite/">
+<link rel="alternate" hreflang="en" href="https://machine-hub-hermes.github.io/devops-hub/en/tools/electricite/">
+<link rel="alternate" hreflang="x-default" href="https://machine-hub-hermes.github.io/devops-hub/outils/electricite/">
+<meta property="og:locale:alternate" content="fr_FR">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Home server electricity cost calculator (kWh and cost per month, per year)","description":"Mini PC, Raspberry Pi, NAS, hard drives, switch: enter each device's idle and load power and get energy use and cost per day, month and year at the official price per kWh (US EIA average, UK Ofgem cap, peak and off-peak supported), with each device's share. Free, runs in your browser.","url":"https://machine-hub-hermes.github.io/devops-hub/en/tools/electricite/","inLanguage":"en","dateModified":"2027-01-02","applicationCategory":"DeveloperApplication","operatingSystem":"Any (web browser)","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://machine-hub-hermes.github.io/devops-hub/en/"},{"@type":"ListItem","position":2,"name":"Home server electricity cost calculator (kWh and cost per month, per year)","item":"https://machine-hub-hermes.github.io/devops-hub/en/tools/electricite/"}]}</script>
+<link rel="stylesheet" href="../../../assets/style.css">
+<meta property="og:title" content="Home server electricity cost calculator (kWh and cost per month, per year) | Linux &amp; DevOps Hub">
+<meta property="og:description" content="Mini PC, Raspberry Pi, NAS, hard drives, switch: enter each device&#x27;s idle and load power and get energy use and cost per day, month and year at the official price per kWh (US EIA average, UK Ofgem cap, peak and off-peak supported), with each device&#x27;s share. Free, runs in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://machine-hub-hermes.github.io/devops-hub/en/tools/electricite/">
+<meta property="og:locale" content="en_US">
+</head>
+<body>
+<header class="site"><div><a class="nom" href="../../../en/">Linux &amp; DevOps Hub</a><nav><a href="../../../en/#tools">Tools</a> <a href="../../../en/tools/audit/">Free audit</a> <a href="../../../en/about/">About</a> <a class="langue" href="../../../outils/electricite/" hreflang="fr" lang="fr">Français</a></nav></div></header>
+<main>
+<h1>Home server electricity cost calculator (kWh and cost per month, per year)</h1>
+<p class="chapo">Mini PC, Raspberry Pi, NAS, hard drives, switch: enter each device&#x27;s idle and load power and get energy use and cost per day, month and year at the official price per kWh (US EIA average, UK Ofgem cap, peak and off-peak supported), with each device&#x27;s share. Free, runs in your browser.</p>
+<p class="reponse">Every watt drawn around the clock uses 8.76 kWh a year: <strong>about $1.63</strong> at the US average price (18.64¢ per kWh, October 2026) or £2.86 under the UK price cap (32.69p, January to March 2027). A 10 W mini PC comes to $16.33 or £28.64 a year. Idle power matters most, so measure it at the wall.</p>
+<p class="maj">Updated <time class="modifie" datetime="2027-01-02">January 2, 2027</time></p>
+<section class="outil" aria-label="Tool"><div id="outil" data-slug="electricite"><noscript>This tool needs JavaScript to run in your browser.</noscript></div></section>
+<script src="../../../assets/electricite.js" defer></script>
+<article class="texte">
+<h2>What does a server running 24/7 cost?</h2>
+<p>Ask this before you buy anything: a home server runs 8,760 hours a year, and every watt is paid for all year long. This calculator adds up your devices (mini PC, Raspberry Pi, old desktop, NAS, hard drives, switch, router) and gives you energy use and cost per day, month and year, the share of each device, and a comparison with a subscription the server would replace.</p>
+<p>Everything is calculated in your browser: nothing is sent to a server.</p>
+<h2>The math, step by step</h2>
+<p>For each device the day is split in two: the hours it works (a backup, transcoding a video, compiling) and the hours it waits, which are by far the majority.</p>
+<pre><code>kWh per day  = quantity × (W under load × hours under load + W idle × idle hours) ÷ 1,000
+cost per year = kWh per day × 365 × price per kWh</code></pre>
+<p>Take a Raspberry Pi 5. Jeff Geerling <a href="https://github.com/geerlingguy/sbc-reviews/issues/21" rel="noopener">measured</a> (September 2023) 2.8 W idle and 9.7 W under a simulated full load, at the wall. If it works one hour a day: 9.7 × 1 + 2.8 × 23 = 74.1 Wh a day, or 0.0741 kWh. Over a year that is 27.05 kWh: <strong>$5.04 a year</strong> at the US average price (18.64¢ per kWh), or £8.84 at the UK price cap (32.69p). A month counts as one twelfth of a year (30.4 days).</p>
+<p>Some rough figures for a machine whose power draw stays flat:</p>
+<div class="tableau"><table><thead><tr><th>Average power</th><th>kWh per year</th><th>Cost per year (US, 18.64¢)</th><th>Cost per year (UK, 32.69p)</th></tr></thead><tbody><tr><td>3 W</td><td>26.3 kWh</td><td>$4.90</td><td>£8.59</td></tr><tr><td>10 W</td><td>87.6 kWh</td><td>$16.33</td><td>£28.64</td></tr><tr><td>40 W</td><td>350.4 kWh</td><td>$65.31</td><td>£114.55</td></tr><tr><td>100 W</td><td>876 kWh</td><td>$163.29</td><td>£286.36</td></tr></tbody></table></div>
+<p>A handy rule: <strong>one watt left on all year uses 8.76 kWh</strong>, about $1.63 at the US average or £2.86 under the UK cap. A spinning hard drive, a forgotten graphics card or an old switch add up quickly.</p>
+<h2>Where the default prices come from</h2>
+<p>The suggested price per kWh comes from the official page in force, with its date shown under the field. You can always replace it with the one on your bill, which is the only exact figure for you.</p>
+<ul><li><strong>United States</strong>: the <a href="https://www.eia.gov/electricity/monthly/epm_table_grapher.php?t=epmt_5_6_a" rel="noopener">EIA national residential average</a>, 18.64¢ per kWh in October 2026 (Electric Power Monthly, table 5.6.A). States differ widely, so your own rate matters more here than anywhere.</li><li><strong>United Kingdom</strong>: the <a href="https://www.ofgem.gov.uk/information-consumers/energy-advice-households/get-energy-price-cap-standing-charges-and-unit-rates-region" rel="noopener">Ofgem price cap</a> from January 1 to March 31, 2027, 32.69p per kWh on average for Great Britain, paying by Direct Debit. Your region and payment method change the figure.</li><li><strong>France</strong>: the <a href="https://particulier.edf.fr/content/dam/2-Actifs/Documents/Offres/Grille_prix_Tarif_Bleu.pdf" rel="noopener">official EDF regulated tariff grid</a> (Tarif Bleu, PDF in French) in force since August 1, 2026: €0.2001 per kWh on the Base option, €0.1589 off-peak and €0.2142 peak.</li></ul>
+<p>The standing charge (the fixed part of the bill) is not counted: you pay it anyway, server or not. Only the extra kWh count.</p>
+<h2>Peak and off-peak rates</h2>
+<p>If your tariff has cheaper night hours (Economy 7 in the UK, time-of-use plans in the US, Heures Creuses in France), switch the tariff to "Peak / off-peak" and enter both prices and the number of off-peak hours. By default the server's use is spread evenly over the day.</p>
+<p>Tick "My heavy jobs run during off-peak hours" if your backups and other heavy work are scheduled at night: their hours under load are then billed at the off-peak price. To schedule them at a fixed time, the <a href="../systemd/" rel="noopener">systemd timer generator</a> writes the service and the timer, for example <code>OnCalendar=*-*-* 03:00:00</code> for 3 a.m. Check on your bill that your off-peak window really covers that time: it differs between tariffs.</p>
+<h2>Measure instead of guessing</h2>
+<p>The calculator only suggests values for a device with a published measurement (the Raspberry Pi 5 above), and says so. For everything else the fields are empty: datasheets often give the power supply's maximum rating, not what the machine draws at idle.</p>
+<p>The reliable method:</p>
+<ol><li>Plug a power meter between the wall and the server (or the power strip that feeds all your gear).</li><li>Note the power when the server is doing nothing, a few minutes after boot: that is the "idle" figure.</li><li>Start something heavy (a backup, for example) and note the power: that is the "under load" figure.</li><li>Better still: let the meter count kWh for 24 hours, then enter that as the idle power (kWh ÷ 24 × 1,000) with 0 hours under load.</li></ol>
+<p>Measuring at the wall includes the power supply's losses, which is exactly what your meter bills you for.</p>
+<h2>Home server or subscription?</h2>
+<p>Enter the monthly price of a rented server or an online service your server would replace: the tool compares it with the electricity cost and shows the difference per month and per year. Add the hardware price and it also tells you after how many months the home server has paid for itself. The math leaves out your time and the value of keeping your data at home: weigh those yourself.</p>
+<h2>Cutting the draw</h2>
+<p>The tips shown under the result are the ones that work most often, with their limits:</p>
+<ul><li><strong>Spin down drives</strong> with <code>hdparm -S</code> and check with <code>hdparm -C</code>. Worth it for a backup drive used one hour a night; useless, even harmful, for a drive read every five minutes.</li><li><strong>powertop --auto-tune</strong> turns on power saving for devices. Test it: the gain depends heavily on the hardware.</li><li><strong>The BIOS</strong>: CPU idle states (C-states), ASPM, unused onboard devices disabled.</li><li><strong>Remove what you don't use</strong>: a dedicated graphics card in a desktop whose CPU has integrated graphics, an empty drive, an old switch your router's ports could replace.</li></ul>
+<p>Before shaving off watts, make sure the server is also locked down: the free <a href="../audit/" rel="noopener">home server audit</a> checks 25 security points in about a minute, read-only, and gives you the command to fix each problem.</p>
+</article>
+<aside class="produit-lie parcours"><h2>Want to go further?</h2><p>This tool stays free. Once you know what the box will cost to run, the next question is what to run on it. This pack, in English, gives you 15 self-hosted services ready to start (Vaultwarden, Nextcloud, Jellyfin, Uptime Kuma...): commented compose files, pinned image versions and a PDF of 10+ pages.</p><p><a class="bouton" href="https://hermesjourney682.gumroad.com/l/bfjseu" rel="noopener">See what's inside the Docker Compose pack (€9)</a></p><p class="note">The pack is in English (PDF and files). Our other products are in French, so they are not listed here. Written with help from an AI and reviewed; it funds this site.</p></aside>
+<nav class="voisins" aria-label="Related tools"><h2>Related tools</h2><ul><li><a href="../systemd/">systemd service and timer generator</a></li><li><a href="../docker-compose/">Docker Compose file generator (compose.yaml)</a></li><li><a href="../restic/">restic automatic backup generator</a></li></ul></nav>
+</main>
+<footer>Linux &amp; DevOps Hub: free tools for small Linux servers. Written with help from an AI and reviewed (see <a href="../../../en/about/">About</a>). <a class="source" href="https://github.com/machine-hub-hermes/homelab-config-generators/blob/main/tools/electricite.js" rel="noopener">Source code</a></footer>
+</body>
+</html>
